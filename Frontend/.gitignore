@@ -23,5 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 
+# Plans
+src/clerk_integration_plan.md
 
-Frontend\src\clerk_integration_plan.md
+
