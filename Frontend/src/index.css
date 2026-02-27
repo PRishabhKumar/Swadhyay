@@ -1,4 +1,98 @@
-*{
-  background-color: black;
-  color: white;
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+@import "@fontsource/cinzel/400.css";
+@import "@fontsource/cinzel/600.css";
+@import "@fontsource/cinzel/700.css";
+
+:root {
+  /* Core Foundation Variables */
+  --font-primary: "Inter", system-ui, sans-serif;
+  --font-heading:
+    "Cinzel", serif; /* Classic, elegant serif for religious thematic elements */
+
+  /* Palette - Deep Spiritual/Religious Theme */
+  --bg-dark: #0f0a0a;
+  --bg-gradient: linear-gradient(135deg, #1f0d06 0%, #0a0402 100%);
+  --saffron-primary: #ff9933;
+  --saffron-light: #ffb866;
+  --red-deep: #8b0000;
+  --gold-accent: #ffd700;
+  --text-primary: #f8f0e3;
+  --text-muted: #c2b5a3;
+  --border-subtle: rgba(255, 153, 51, 0.15);
+
+  /* Utilities */
+  --shadow-glow: 0 0 20px rgba(255, 153, 51, 0.3);
+  --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.5);
+  --transition-smooth: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--font-primary);
+  background: var(--bg-dark);
+  background-image: var(--bg-gradient);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* Base Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulseGlow {
+  0% {
+    box-shadow: 0 0 15px rgba(255, 153, 51, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(255, 153, 51, 0.5);
+  }
+  100% {
+    box-shadow: 0 0 15px rgba(255, 153, 51, 0.2);
+  }
+}
+
+@keyframes float {
+  0% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+  100% {
+    transform: translateY(0px);
+  }
 }
