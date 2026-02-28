@@ -1,0 +1,184 @@
+.auth-container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+  padding: 2rem;
+  background: var(--bg-dark);
+  background-image: var(--bg-gradient);
+}
+
+.auth-glow-1 {
+  position: absolute;
+  width: 60vw;
+  height: 60vw;
+  background: radial-gradient(
+    circle,
+    rgba(255, 153, 51, 0.08) 0%,
+    transparent 70%
+  );
+  top: -20%;
+  left: -20%;
+  border-radius: 50%;
+  z-index: 0;
+  pointer-events: none;
+  animation: pulseGlow 8s infinite alternate;
+}
+
+.auth-glow-2 {
+  position: absolute;
+  width: 50vw;
+  height: 50vw;
+  background: radial-gradient(circle, rgba(139, 0, 0, 0.1) 0%, transparent 60%);
+  bottom: -10%;
+  right: -10%;
+  border-radius: 50%;
+  z-index: 0;
+  pointer-events: none;
+  animation: pulseGlow 10s infinite alternate-reverse;
+}
+
+.auth-card-wrapper {
+  position: relative;
+  z-index: 10;
+  animation: fadeIn 0.8s ease-out forwards;
+}
+
+/* Custom styling for Clerk Elements (passed via appearance prop) */
+.clerk-root-box {
+  width: 100%;
+}
+
+.clerk-card {
+  background: rgba(15, 10, 10, 0.85); /* var(--bg-dark) with opacity */
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.clerk-header-title {
+  font-family: var(--font-heading);
+  color: var(--saffron-primary);
+  font-size: 1.8rem;
+  letter-spacing: 0.05em;
+}
+
+.clerk-header-subtitle {
+  color: var(--text-muted);
+  font-family: var(--font-primary);
+}
+
+.clerk-social-buttons-button {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  transition: var(--transition-smooth);
+}
+
+.clerk-social-buttons-button:hover {
+  background: rgba(255, 153, 51, 0.1);
+  border-color: var(--saffron-primary);
+}
+
+.clerk-divider-line {
+  background: var(--border-subtle);
+}
+
+.clerk-divider-text {
+  color: var(--text-muted);
+}
+
+.clerk-form-field-label {
+  color: var(--text-primary);
+  font-family: var(--font-primary);
+}
+
+.clerk-form-field-input {
+  background: rgba(255, 255, 255, 0.1); /* Increased opacity for visibility */
+  border: 1px solid rgba(255, 153, 51, 0.4); /* Brighter saffron border */
+  color: var(--text-primary);
+  border-radius: 8px;
+  padding: 0.75rem; /* Ensure good padding */
+}
+
+.clerk-form-field-input:focus {
+  border-color: var(--saffron-primary);
+  box-shadow: 0 0 0 2px rgba(255, 153, 51, 0.2);
+}
+
+.clerk-form-button-primary {
+  background: linear-gradient(135deg, var(--saffron-primary) 0%, #e67e22 100%);
+  color: #fff;
+  font-family: var(--font-primary);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  border: none;
+  transition: var(--transition-smooth);
+}
+
+.clerk-form-button-primary:hover {
+  background: linear-gradient(135deg, #ffaa4d 0%, var(--saffron-primary) 100%);
+  box-shadow: 0 5px 15px rgba(255, 153, 51, 0.4);
+}
+
+.clerk-footer {
+  background: transparent;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.clerk-footer-action-text {
+  color: var(--text-muted);
+}
+
+.clerk-footer-action-link {
+  color: var(--saffron-primary);
+  font-weight: 500;
+}
+
+.clerk-footer-action-link:hover {
+  color: var(--saffron-light);
+  text-decoration: underline;
+}
+
+.clerk-identity-preview {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+}
+
+.clerk-identity-preview-text {
+  color: var(--text-primary);
+}
+
+.clerk-identity-preview-edit-button {
+  color: var(--saffron-primary);
+}
+
+/* Alert/Error styling */
+.clerk-alert {
+  background: rgba(139, 0, 0, 0.1);
+  border: 1px solid var(--red-deep);
+}
+.clerk-alert-text {
+  color: #ffcccc;
+}
+
+/* OTP Input styling for email verification */
+.clerk-otp-input {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+.clerk-otp-input:focus {
+  border-color: var(--saffron-primary);
+}
+
+/* Loading Spinner */
+.clerk-spinner {
+  color: var(--saffron-primary);
+}

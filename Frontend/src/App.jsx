@@ -11,8 +11,8 @@ function App() {
     <>    
     <BrowserRouter>
     <Routes>
-      <Route path="/sign-in" element={<SignInPage/>}/>
-      <Route path="/sign-up" element={<SignUpPage/>}/>
+      <Route path="/sign-in/*" element={<SignInPage/>}/>
+      <Route path="/sign-up/*" element={<SignUpPage/>}/>
       <Route path="/" element={<LandingPage/>}/>
       <Route path="/home" element={<Home/>}/>
       <Route path="*" element={<NotFound/>}/>
