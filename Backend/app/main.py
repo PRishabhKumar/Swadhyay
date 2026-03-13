@@ -1,14 +1,17 @@
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.cors import CORSMiddleware 
+from app.database.mongodb.mongodb import connect_to_db, close_connection
 
-app=FastAPI()
-
-# allowing the react Frontend to send requests to this url
+app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=['*'],
+    allow_origins=["*"],            
     allow_credentials=True,
-    allow_methods=['*'],
-    allow_headers=['*']
+    allow_methods=["*"],             
+    allow_headers=["*"],           
 )
+
+
+app.add_event_handler("startup", connect_to_db)
+app.add_event_handler("shutdown", close_connection)

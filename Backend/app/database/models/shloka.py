@@ -1,0 +1,44 @@
+from pydantic import BaseModel, Field
+from typing import List, Optional
+
+class WordMeaning(BaseModel):
+    # this represents the meaning of every single word of sanskrit
+    word : str = Field(..., description="Sanskrit word")
+    meaning : str = Field(..., description="Meaning of the word in english")
+    
+class ShlokaPart(BaseModel):
+    # this represents a part of the shloka 
+    part: int =  Field(..., description="Index of the part of the shloka")
+    sanskrit_chunk : str = Field(..., description="Sanskrit text for this part of the shloka")
+    english_chunk : str = Field(..., description="Corresponsing english translation")
+    word_meanings : List[WordMeaning] = Field(default_factory=list, description="Word-level breakdown of the shloka")
+
+class ShlokaText(BaseModel):
+    # text containers for the sanskrit and english translation
+    sanskrit : str = Field(..., description="Complete verse in sanskrit")
+    english : str = Field(..., description="Complete translation of the shloka in english")
+    
+class Shloka(BaseModel):
+    source : str = Field(..., description="Scripture source")
+    chapter : int = Field(..., description="Chapter number from where the shloka is taken")
+    verse : int = Field(..., description="Verse number")
+    text : ShlokaText
+    breakdown : List[ShlokaPart] = Field(..., description="Breakdown of the shloka into small parts")
+    overall_meaning : str = Field(..., description="Jist of the entire shloka in english")
+    vector_id : Optional[str] = Field(None, description="references to the ChromaDB vector")
+    
+    class Config : 
+        json_schema_extra={
+            "example": {
+                "source": "Bhagavad Gita",
+                "chapter": 2,
+                "verse": 47,
+                "text": {
+                    "sanskrit": "कर्मण्येवाधिकारस्ते...",
+                    "english": "Karmanye vadhikaraste..."
+                },
+                "breakdown": [],
+                "overall_meaning": "You have a right to perform your prescribed duty...",
+                "vector_id": "bg_2_47"
+            }
+        }
