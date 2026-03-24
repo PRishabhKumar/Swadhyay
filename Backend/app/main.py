@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware 
-from app.database.mongodb.mongodb import connect_to_db, close_connection
+from app.database.mongodb.connection import connect_to_db, close_connection
 
 app = FastAPI()
 
