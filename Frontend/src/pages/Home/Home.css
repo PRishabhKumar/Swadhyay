@@ -171,16 +171,26 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  background: linear-gradient(135deg, rgba(255, 153, 51, 0.05) 0%, rgba(139, 0, 0, 0.05) 100%);
-  border: 1px solid var(--border-subtle);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  /* Premium Glassmorphism */
+  background: linear-gradient(135deg, rgba(255, 153, 51, 0.08) 0%, rgba(139, 0, 0, 0.08) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 153, 51, 0.15);
+  border-top: 1px solid rgba(255, 153, 51, 0.3);
+  border-left: 1px solid rgba(255, 153, 51, 0.2);
+  box-shadow: 
+    0 10px 40px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  border-radius: 20px;
   transition: var(--transition-smooth);
 }
 
 .shloka-card-inner:hover {
-  box-shadow: 0 15px 50px rgba(255, 153, 51, 0.15);
+  box-shadow: 
+    0 15px 50px rgba(255, 153, 51, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
   transform: translateY(-3px);
-  border-color: rgba(255, 153, 51, 0.3);
+  border-color: rgba(255, 153, 51, 0.4);
 }
 
 .card-header {
