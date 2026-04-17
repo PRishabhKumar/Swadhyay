@@ -25,7 +25,7 @@ class Shloka(BaseModel):
     text : ShlokaText
     breakdown : List[ShlokaPart] = Field(..., description="Breakdown of the shloka into small parts")
     overall_meaning : str = Field(..., description="Jist of the entire shloka in english")
-    vector_id : Optional[str] = Field(None, description="references to the ChromaDB vector")
+    embedding : Optional[List[float]] = Field(None, description="Vector embedding for search")
     
     class Config : 
         json_schema_extra={

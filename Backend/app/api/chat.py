@@ -2,7 +2,8 @@ from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from app.database.crud.chat_crud import save_chat, get_chat_history, list_user_sessions
 from app.api.middleware.clerk_auth import clerk_auth
-
+from app.services.llm_service import get_chat_response
+from app.services.vector_service import get_context_for_rag
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
 
@@ -17,11 +18,23 @@ async def process_query(req : ChatQueryReq):
     try:
         # save the message
         await save_chat(req.user_id, req.session_id, "User", req.query)
-        # Call the LLM and RAG service to process the query
-        resposnse = "Hello world"
-        # save the response
-        await save_chat(req.user_id, req.session_id, "Assistant", resposnse)
-        return {"resposne" : "Chat saved successfully..."}
+        
+        # 1. Retrieve context using Vector Search
+        context = await get_context_for_rag(req.query)
+        
+        # 2. Get history (optional, can be passed to model)
+        history = await get_chat_history(req.user_id, req.session_id)
+        
+        # 3. Call the LLM with context
+        bot_response = await get_chat_response(req.query, context, history)
+        
+        # 4. save the response
+        await save_chat(req.user_id, req.session_id, "Assistant", bot_response)
+        
+        return {
+            "response": bot_response,
+            "context_used": bool(context)
+        }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"There was some server error : {str(e)}")
 

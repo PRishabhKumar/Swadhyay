@@ -33,3 +33,25 @@ async def create_shloka(data : dict):
     db = get_db()
     result = await db["shlokas"].insert_one(data)
     return str(result.inserted_id)
+
+# function to update a shloka
+
+async def update_shloka(id : str, data : dict):
+    # this updates an existing shloka doc in the db
+    db = get_db()
+    try:
+        result = await db["shlokas"].update_one({"_id" : ObjectId(id)}, {"$set" : data})
+        return result.modified_count > 0
+    except (errors.InvalidId, TypeError):
+        return False
+
+# function to delete a shloka
+
+async def delete_shloka(id : str):
+    # this deletes a shloka doc from the db
+    db = get_db()
+    try:
+        result = await db["shlokas"].delete_one({"_id" : ObjectId(id)})
+        return result.deleted_count > 0
+    except (errors.InvalidId, TypeError):
+        return False

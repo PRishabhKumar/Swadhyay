@@ -14,12 +14,19 @@ app.add_middleware(
     allow_methods=["*"],             
     allow_headers=["*"],           
 )
-# add the routers
 
+# Startup tasks
+async def startup_event():
+    await connect_to_db()
+
+# Shutdown tasks
+async def shutdown_event():
+    await close_connection()
+
+app.add_event_handler("startup", startup_event)
+app.add_event_handler("shutdown", shutdown_event)
+
+# add the routers
 app.include_router(shloka_router)
 app.include_router(progress_router)
 app.include_router(chat_router)
-
-
-app.add_event_handler("startup", connect_to_db)
-app.add_event_handler("shutdown", close_connection)
