@@ -1,11 +1,12 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate} from "react-router-dom";
 import { SignedOut, SignedIn, UserButton } from "@clerk/clerk-react";
 import { BookOpen, Sparkles } from "lucide-react";
 import SwastikIcon from "../../components/SwastikIcon";
 import "./styles/LandingPage.css";
 
 function LandingPage() {
+  const navigator = useNavigate()
   return (
     <div className="landing-container">
       {/* Animated Background Elements */}
@@ -73,10 +74,12 @@ function LandingPage() {
               <button className="primary-btn">Go to Dashboard</button>
             </Link>
           </SignedIn>
-          <button className="secondary-btn">
-            <BookOpen size={20} />
-            Explore Library
-          </button>
+          <Link to="/library">
+            <button className="secondary-btn">
+              <BookOpen size={20} />
+              Explore Library
+            </button>
+          </Link>
         </div>
       </section>
 

@@ -1,0 +1,358 @@
+/* Learn Page Premium Styling */
+
+.learn-container {
+  min-height: 100vh;
+  padding: 80px 20px 40px;
+  max-width: 1200px;
+  margin: 0 auto;
+  color: var(--text-primary);
+}
+
+.center-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 60vh;
+  text-align: center;
+}
+
+/* Header */
+.learn-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 40px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.back-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--saffron-primary);
+  font-weight: 500;
+  transition: var(--transition-smooth);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.9rem;
+}
+
+.back-link:hover {
+  color: var(--saffron-light);
+  transform: translateX(-5px);
+  text-shadow: 0 0 10px rgba(255, 153, 51, 0.4);
+}
+
+.source-badge {
+  font-family: var(--font-heading);
+  background: rgba(255, 153, 51, 0.1);
+  border: 1px solid var(--border-subtle);
+  padding: 8px 16px;
+  border-radius: 20px;
+  color: var(--saffron-light);
+  font-size: 0.9rem;
+  letter-spacing: 0.05em;
+  text-transform: capitalize;
+}
+
+/* Glass Panel Base */
+.glass-panel {
+  background: rgba(30, 15, 10, 0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 40px;
+  margin-bottom: 40px;
+  box-shadow: var(--shadow-card);
+  position: relative;
+  overflow: hidden;
+}
+
+.glass-panel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--saffron-primary), transparent);
+  opacity: 0.5;
+}
+
+/* Verse Section */
+.verse-section {
+  text-align: center;
+}
+
+.verse-card {
+  padding: 60px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+.sanskrit-text {
+  font-size: 2.5rem;
+  color: var(--saffron-light);
+  line-height: 1.4;
+  text-shadow: 0 0 15px rgba(255, 153, 51, 0.3);
+  margin-bottom: 10px;
+}
+
+.english-text {
+  font-size: 1.4rem;
+  color: var(--text-primary);
+  font-family: var(--font-primary);
+  font-weight: 400;
+  font-style: italic;
+  opacity: 0.9;
+  line-height: 1.6;
+}
+
+/* Action Buttons (Listen & Speak) */
+.action-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+  margin-top: -20px;
+  margin-bottom: 40px;
+  z-index: 10;
+  position: relative;
+}
+
+.sacred-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 32px;
+  border: none;
+  background: linear-gradient(135deg, var(--saffron-primary), #d97722);
+  color: #1a0f0a;
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  border-radius: 30px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  box-shadow: 0 5px 15px rgba(255, 153, 51, 0.4), inset 0 -3px 0 rgba(0,0,0,0.2);
+}
+
+.sacred-btn::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+  transition: left 0.6s ease;
+  transform: skewX(-20deg);
+}
+
+.sacred-btn:hover {
+  transform: translateY(-5px) scale(1.05);
+  box-shadow: 0 15px 25px rgba(255, 153, 51, 0.5), inset 0 -2px 0 rgba(0,0,0,0.1);
+  color: #000;
+}
+
+.sacred-btn:hover::before {
+  left: 200%;
+}
+
+.sacred-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 10px rgba(255, 153, 51, 0.4);
+}
+
+/* Section Titles */
+.section-title {
+  font-size: 1.8rem;
+  color: var(--saffron-light);
+  margin-bottom: 30px;
+  text-align: center;
+  position: relative;
+  display: inline-block;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.section-title::after {
+  content: "♦";
+  position: absolute;
+  bottom: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--saffron-primary);
+  font-size: 0.8rem;
+  opacity: 0.5;
+}
+
+/* Breakdown List Layout */
+.breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+.breakdown-part {
+  background: rgba(20, 10, 5, 0.5);
+  border: 1px solid rgba(255, 153, 51, 0.1);
+  border-radius: 12px;
+  padding: 24px;
+  transition: var(--transition-smooth);
+}
+
+.breakdown-part:hover {
+  border-color: rgba(255, 153, 51, 0.3);
+  box-shadow: inset 0 0 20px rgba(255, 153, 51, 0.05);
+}
+
+.part-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px dashed rgba(255, 153, 51, 0.2);
+}
+
+.part-sanskrit {
+  font-size: 1.8rem;
+  color: var(--saffron-primary);
+  margin-bottom: 8px;
+}
+
+.part-english {
+  font-size: 1.2rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* Word Meanings Grid */
+.word-meanings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  justify-content: center;
+}
+
+.word-meaning-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(0, 0, 0, 0.4);
+  padding: 10px 16px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.word {
+  color: var(--saffron-light);
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+
+.meaning {
+  color: var(--text-primary);
+  font-size: 1rem;
+}
+
+/* Overall Meaning Section */
+.overall-meaning-text {
+  font-size: 1.2rem;
+  line-height: 1.8;
+  color: var(--text-primary);
+  text-align: justify;
+  text-indent: 40px;
+  padding: 20px;
+}
+
+/* Ornaments */
+.ornament {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80px;
+  height: 20px;
+  background-image: radial-gradient(circle, var(--saffron-primary) 2px, transparent 2px);
+  background-size: 10px 10px;
+  opacity: 0.3;
+}
+
+.top-ornament {
+  top: 15px;
+}
+
+.bottom-ornament {
+  bottom: 15px;
+}
+
+/* Animations */
+.fade-in {
+  animation: fadeIn 0.8s ease-out forwards;
+}
+
+.fade-in-up {
+  opacity: 0;
+  transform: translateY(20px);
+  animation: fadeInUp 0.6s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+}
+
+@keyframes fadeInUp {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sacred-loader {
+  width: 60px;
+  height: 60px;
+  border: 4px solid rgba(255, 153, 51, 0.1);
+  border-left-color: var(--saffron-primary);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 20px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.loading-text, .error-text {
+  font-family: var(--font-heading);
+  color: var(--saffron-light);
+  font-size: 1.2rem;
+  letter-spacing: 0.05em;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+  .sanskrit-text {
+    font-size: 2rem;
+  }
+  .english-text {
+    font-size: 1.2rem;
+  }
+  .action-buttons {
+    flex-direction: column;
+    align-items: center;
+  }
+  .sacred-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .part-sanskrit {
+    font-size: 1.5rem;
+  }
+  .word-meanings {
+    flex-direction: column;
+  }
+}

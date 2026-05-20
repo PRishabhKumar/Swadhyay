@@ -4,14 +4,86 @@ from bson import ObjectId, errors
 
 # function to get shlokas (20 using pagination)
 
-async def get_shlokas(skip : int = 0, limit : int = 20):
+async def get_shlokas(skip : int = 0, limit : int = 20, include_breakdown : bool = False):
     db = get_db()
-    cursor = db["shlokas"].find({}, {"breakdown" : 0}).skip(skip).limit(limit)
+    
+    # Define projection based on include_breakdown
+    projection = {}
+    if not include_breakdown:
+        projection["breakdown"] = 0
+        
+    cursor = db["shlokas"].find({}, projection).sort("_id", 1).skip(skip).limit(limit)
     shlokas = await cursor.to_list(length = limit)
     # Convert ObjectId to string for JSON serialization
     for s in shlokas:
-        s["id"] = str(s.pop("_id"))
+        s["id"] = str(s["_id"])
     return shlokas
+
+# function to find shlokas from the DB based on source
+
+async def source_search(name : str = None, skip : int = 0, limit : int = 20):
+    if not name:
+        return []
+    db = get_db()
+    query = {"source" : {"$regex" : f"{name}", "$options": "i"}} # Relaxed regex to match anywhere in source name
+    cursor = db["shlokas"].find(query).sort("_id", 1).skip(skip).limit(limit)
+    shlokas = await cursor.to_list(length=limit)
+    for s in shlokas:
+        s["id"] = str(s["_id"])
+        del s["_id"]
+    return shlokas
+
+# function to browse shlokas by source and chapter
+async def get_verses_by_chapter(source: str, chapter: int, skip: int = 0, limit: int = 20):
+    db = get_db()
+    query = {"source": source, "chapter": chapter}
+    # Sort by insertion order (_id: 1) to ensure consistent pagination and sequential reading
+    cursor = db["shlokas"].find(query).sort("_id", 1).skip(skip).limit(limit)
+    shlokas = await cursor.to_list(length=limit)
+    for s in shlokas:
+        s["id"] = str(s["_id"])
+        del s["_id"]
+    return shlokas
+
+# function to get a random shloka from the DB for the shloka of the day
+
+async def get_random():
+    db = get_db()
+    cursor = db["shlokas"].aggregate([{"$sample" : {"size" : 1}}])
+    shlokas = await cursor.to_list(length=1)
+    if shlokas:
+        shloka = shlokas[0]
+        shloka["id"] = str(shloka["_id"])
+        del shloka["_id"] # remove this from the response to prevent JSON parsing errors
+        return shloka
+    return None
+
+# function to get hierarchy of scriptures and chapters
+async def get_shloka_hierarchy():
+    db = get_db()
+    pipeline = [
+        {
+            "$group": {
+                "_id": "$source",
+                "chapters": {"$addToSet": "$chapter"},
+                "totalVerses": {"$sum": 1}
+            }
+        }
+    ]
+    cursor = db["shlokas"].aggregate(pipeline)
+    results = await cursor.to_list(length=100)
+    
+    # Process and sort in Python for compatibility
+    hierarchy = []
+    for item in results:
+        hierarchy.append({
+            "source": item["_id"],
+            "chapters": sorted(item["chapters"]),
+            "totalVerses": item["totalVerses"]
+        })
+    
+    # Sort by source name alphabetically
+    return sorted(hierarchy, key=lambda x: x["source"])
 
 # function to retrive a shloka by id
 
@@ -21,7 +93,8 @@ async def get_shloka_by_id(id : str):
     try:
         shloka = await db["shlokas"].find_one({"_id" : ObjectId(id)})
         if shloka:
-            shloka["id"] = str(shloka.pop("_id"))
+            shloka["id"] = str(shloka["_id"])
+            del shloka["_id"]
         return shloka
     except (errors.InvalidId, TypeError):
         return None
@@ -54,4 +127,4 @@ async def delete_shloka(id : str):
         result = await db["shlokas"].delete_one({"_id" : ObjectId(id)})
         return result.deleted_count > 0
     except (errors.InvalidId, TypeError):
-        return False
+        return False

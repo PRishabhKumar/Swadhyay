@@ -13,16 +13,51 @@ import {
 } from "lucide-react";
 import SwastikIcon from "../../components/SwastikIcon";
 import "./Home.css";
+import baseUrl from "../../../env"
 
 function Home() {
   const { user, isLoaded } = useUser();
   const [greeting, setGreeting] = useState("");
+  // state variable for the shloka of the day
+  const [shlokaOftheDay  , setshlokaOftheDay  ] = useState({
+    sanskrit: "कर्मण्येवाधिकारस्ते मा फलेषु कदाचन।",
+    translation: "You have a right to perform your prescribed duty, but you are not entitled to the fruits of action.",
+    source: "Bhagavad Gita 2.47",
+    id: "default"
+  })
+
+
 
   useEffect(() => {
     const hour = new Date().getHours();
     if (hour < 12) setGreeting("Suprabhat"); // Good Morning in Hindi/Sanskrit
     else if (hour < 18) setGreeting("Shubh Dophar"); // Good Afternoon
     else setGreeting("Shubh Sandhya"); // Good Evening
+    // function to fetch a random shloka as the shloka of the day
+    const getShlokaOfTheDay = async()=>{
+      try{
+        console.log("Fetching shloka of the day from:", `${baseUrl}/shloka/random`);
+        const response = await fetch(`${baseUrl}/shloka/random`)
+        console.log("Response status:", response.status);
+        if(response.ok){
+          const data = await response.json()
+          console.log("Fetched shloka data:", data);
+          setshlokaOftheDay  ({
+            sanskrit: data.text?.sanskrit || data.sanskrit || data.text,
+            translation: data.overall_meaning || data.meaning,
+            source: `${data.source || "Anonymous"} ${data.chapter}.${data.verse}`,
+            id: data.id || data._id
+          })
+        } else {
+          console.error("Response not OK");
+        }
+      }
+      catch(error){
+        console.error("This error occured in fetching the shloka of the day...", error)
+      }
+    }
+
+    getShlokaOfTheDay();
   }, []);
 
   return (
@@ -31,18 +66,6 @@ function Home() {
       <div className="bg-glow"></div>
       <div className="bg-glow-2"></div>
       
-      {/* Top Navigation */}
-      <header className="home-header">
-        <Link to="/" className="logo-container-nav">
-          <SwastikIcon size={28} />
-          <span>Swadhyay</span>
-        </Link>
-        <div className="header-actions">
-           <Link to="/library" className="dashboard-link">Library</Link>
-           {isLoaded && <UserButton afterSignOutUrl="/" />}
-        </div>
-      </header>
-
       {/* Main Content Area */}
       <main className="home-main">
         {/* Welcome Section */}
@@ -64,16 +87,17 @@ function Home() {
                 <Sparkles size={16} />
                 <span>Shloka of the Day</span>
               </div>
-              <h3 className="sanskrit-text">कर्मण्येवाधिकारस्ते मा फलेषु कदाचन।</h3>
+              <h3 className="sanskrit-text">{shlokaOftheDay .sanskrit}</h3>
               <p className="translation-text">
-                "You have a right to perform your prescribed duty, but you are not entitled to the fruits of action."
+                "{shlokaOftheDay .translation}"
               </p>
               <div className="card-footer">
-                 <span className="source-text">— Bhagavad Gita 2.47</span>
-                 <button className="home-primary-btn sm-btn">
+                 <span className="source-text">— {shlokaOftheDay .source}</span>
+                 {/* Replaced button with Link to the learn page */}
+                 <Link to={`/learn/${shlokaOftheDay .id}`} className="home-primary-btn sm-btn" style={{textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.5rem'}}>
                    <PlayCircle size={18} />
-                   Chant Now
-                 </button>
+                   Learn Now
+                 </Link>
               </div>
            </div>
         </section>

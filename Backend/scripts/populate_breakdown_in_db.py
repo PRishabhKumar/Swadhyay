@@ -7,7 +7,7 @@ from app.services.vector_service import generate_embedding
 
 async def populate_shloka_breakdown():
     await connect_to_db()
-    all_shlokas = await get_shlokas(limit=1012)
+    all_shlokas = await get_shlokas(limit=1015, include_breakdown=True)
     # Process shlokas that are missing either breakdown or embedding
     to_process = [s for s in all_shlokas if not s.get("breakdown") or not s.get("embedding")]
     

@@ -23,7 +23,7 @@ async def test_bg_1_1_embedding():
         text = shloka["text"]["sanskrit"]
         print("--- Testing Embedding Generation (BG 1.1) ---")
         print(f"Fetched Text: {text}")
-        
+                    
         embedding = await generate_embedding(text)
         
         if embedding:
