@@ -159,15 +159,18 @@
 
 .source-badge {
   font-family: 'Cinzel', serif, var(--font-heading);
-  background: rgba(251, 133, 0, 0.1);
-  border: 1px solid rgba(251, 133, 0, 0.3);
+  background: rgba(8, 4, 1, 0.82);
+  border: 1px solid rgba(251, 133, 0, 0.45);
   padding: 10px 24px;
   border-radius: 30px;
   color: var(--saffron-gold);
   font-size: 0.9rem;
   letter-spacing: 2px;
   text-transform: uppercase;
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 2px 20px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 183, 3, 0.08);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
   position: relative;
   z-index: 1;
 }
