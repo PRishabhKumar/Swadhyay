@@ -42,3 +42,10 @@ class Shloka(BaseModel):
                 "vector_id": "bg_2_47"
             }
         }
+# this is the additional new model to hold the shlokas that are pasted by the user and does not have the fully processed data fields now
+
+class AddShlokaRequest(BaseModel):
+    sanskrit: str = Field(..., description="Raw Sanskrit text of the shloka pasted by the user")
+    source: Optional[str] = Field("User Added", description="Scripture source (e.g. Bhagavad Gita, Upanishads)")
+    chapter: Optional[int] = Field(1, description="Chapter number")
+    verse: Optional[int] = Field(1, description="Verse number")

@@ -5,6 +5,7 @@ import SignInPage from "./pages/Authentication/SignInPage.jsx"
 import SignUpPage from "./pages/Authentication/SignUpPage.jsx"
 import BrowseShlokas from "./pages/BrowseShlokas/BrowseShlokas.jsx"
 import Learn from "./pages/Learn/Learn.jsx"
+import AddShloka from "./pages/AddShloka/AddShloka.jsx"
 import Navbar from "./components/Navbar/Navbar.jsx"
 import './App.css'
 import NotFound from "./pages/Not Found/NotFound.jsx"
@@ -21,6 +22,7 @@ function App() {
       <Route path="/home" element={<Home/>}/>
       <Route path="/library" element={<BrowseShlokas/>}/>
       <Route path="/learn/:id" element={<Learn/>}/>
+      <Route path="/add-shloka" element={<AddShloka/>}/>
       <Route path="*" element={<NotFound/>}/>
     </Routes>
   </BrowserRouter>

@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException
-from typing import List
+from typing import List, Union
 from app.database.crud.shloka_crud import (
     create_shloka, 
     get_shlokas, 
@@ -11,20 +11,71 @@ from app.database.crud.shloka_crud import (
     get_shloka_hierarchy,
     get_verses_by_chapter
 )
-from app.database.models.shloka import Shloka
-from app.services.llm_service import get_shloka_breakdown
+from app.database.models.shloka import Shloka, AddShlokaRequest
+from app.services.llm_service import get_shloka_breakdown, generate_full_shloka_data
 from app.services.vector_service import generate_embedding
 from app.services.vector_service import vector_search
 
 router = APIRouter(prefix="/shloka", tags=["Shlokas"])
 
 @router.post("/add", response_model=str)
-async def add_shloka(shloka : Shloka):
+async def add_shloka(payload: Union[Shloka, AddShlokaRequest]):
+    """
+    Adds a shloka to the database. Supports either:
+    1. A pre-compiled Shloka (direct insert).
+    2. A raw AddShlokaRequest (triggers Gemini translation & breakdown pipeline).
+    """
     try:
-        shloka_data = shloka.model_dump()
-        result_id = await create_shloka(shloka_data)
-        return result_id
+        # Check if the incoming payload is a pre-compiled Shloka
+        if isinstance(payload, Shloka):
+            shloka_data = payload.model_dump()
+            
+            # Generate search embedding if not already present
+            if not shloka_data.get("embedding"):
+                combined_text = f"{shloka_data['text']['sanskrit']} {shloka_data['text']['english']} {shloka_data.get('overall_meaning', '')}"
+                embedding = await generate_embedding(combined_text)
+                if embedding:
+                    shloka_data["embedding"] = embedding
+            
+            result_id = await create_shloka(shloka_data)
+            return result_id
+            
+        else:
+            # The payload is a raw AddShlokaRequest with just Sanskrit text
+            print(f"Triggering pipeline for raw Sanskrit shloka: {payload.sanskrit[:50]}...")
+            
+            # 1. Ask Gemini to translate and break down the shloka
+            generated_data = await generate_full_shloka_data(payload.sanskrit)
+            if not generated_data:
+                raise HTTPException(
+                    status_code=500, 
+                    detail="Failed to generate word breakdown and meaning via Gemini API."
+                )
+            
+            # 2. Prepare the text for embedding creation
+            combined_text = f"{payload.sanskrit} {generated_data['english_translation']} {generated_data['overall_meaning']}"
+            embedding = await generate_embedding(combined_text)
+            
+            # 3. Formulate the fully structural Shloka dictionary for MongoDB
+            shloka_doc = {
+                "source": payload.source,
+                "chapter": payload.chapter,
+                "verse": payload.verse,
+                "text": {
+                    "sanskrit": payload.sanskrit,
+                    "english": generated_data["english_translation"]
+                },
+                "breakdown": generated_data["breakdown"],
+                "overall_meaning": generated_data["overall_meaning"],
+                "embedding": embedding
+            }
+            
+            # 4. Save to MongoDB
+            result_id = await create_shloka(shloka_doc)
+            return result_id
+            
     except Exception as e:
+        print(f"Error in /add endpoint: {e}")
         raise HTTPException(status_code=500, detail=str(e))
     
 @router.get("/", response_model=List[dict])
