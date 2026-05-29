@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Sparkles, BookOpen, ScrollText, Hash, Send, CheckCircle, XCircle, RotateCcw, Loader } from "lucide-react";
+import { useAuth } from "@clerk/clerk-react";
 import "./styles/addShlokaStyles.css";
 import baseUrl from "../../../env";
 
@@ -14,6 +15,7 @@ const PIPELINE_STAGES = [
 ];
 
 function AddShloka() {
+  const { getToken } = useAuth();
   const [sanskrit, setSanskrit] = useState("");
   const [source, setSource] = useState("");
   const [chapter, setChapter] = useState("");
@@ -47,6 +49,7 @@ function AddShloka() {
     const animInterval = startStageAnimation();
 
     try {
+      const token = await getToken();
       const payload = {
         sanskrit: sanskrit.trim(),
         source: source.trim() || "User Added",
@@ -56,7 +59,10 @@ function AddShloka() {
 
       const response = await fetch(`${baseUrl}/shloka/add`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
         body: JSON.stringify(payload),
       });
 

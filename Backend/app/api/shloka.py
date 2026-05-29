@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from typing import List, Union
 from app.database.crud.shloka_crud import (
     create_shloka, 
@@ -15,17 +15,26 @@ from app.database.models.shloka import Shloka, AddShlokaRequest
 from app.services.llm_service import get_shloka_breakdown, generate_full_shloka_data
 from app.services.vector_service import generate_embedding
 from app.services.vector_service import vector_search
+from app.api.middleware import clerk_auth
 
 router = APIRouter(prefix="/shloka", tags=["Shlokas"])
 
 @router.post("/add", response_model=str)
-async def add_shloka(payload: Union[Shloka, AddShlokaRequest]):
+async def add_shloka(
+    payload: Union[Shloka, AddShlokaRequest],
+    auth_data = Depends(clerk_auth)
+):
     """
     Adds a shloka to the database. Supports either:
     1. A pre-compiled Shloka (direct insert).
     2. A raw AddShlokaRequest (triggers Gemini translation & breakdown pipeline).
     """
     try:
+        # Extract identity from verified Clerk JWT claims
+        username = None
+        if auth_data and auth_data.decoded:
+            username = auth_data.decoded.get("username") or auth_data.decoded.get("sub")
+
         # Check if the incoming payload is a pre-compiled Shloka
         if isinstance(payload, Shloka):
             shloka_data = payload.model_dump()
@@ -36,6 +45,8 @@ async def add_shloka(payload: Union[Shloka, AddShlokaRequest]):
                 embedding = await generate_embedding(combined_text)
                 if embedding:
                     shloka_data["embedding"] = embedding
+            
+            shloka_data["added_by"] = username
             
             result_id = await create_shloka(shloka_data)
             return result_id
@@ -67,7 +78,8 @@ async def add_shloka(payload: Union[Shloka, AddShlokaRequest]):
                 },
                 "breakdown": generated_data["breakdown"],
                 "overall_meaning": generated_data["overall_meaning"],
-                "embedding": embedding
+                "embedding": embedding,
+                "added_by": username
             }
             
             # 4. Save to MongoDB
@@ -138,10 +150,32 @@ async def update_existing_shloka(shloka_id: str, shloka: Shloka):
     return {"message": "Shloka updated successfully"}
 
 @router.delete("/{shloka_id}")
-async def delete_the_shloka(shloka_id: str):
+async def delete_the_shloka(
+    shloka_id: str,
+    auth_data = Depends(clerk_auth)
+):
+    # 1. Fetch the shloka to check ownership
+    shloka = await get_shloka_by_id(shloka_id)
+    if not shloka:
+        raise HTTPException(status_code=404, detail="Shloka not found")
+        
+    # 2. Extract requesting user's identity from verified Clerk JWT
+    requesting_user = None
+    if auth_data and auth_data.decoded:
+        requesting_user = auth_data.decoded.get("username") or auth_data.decoded.get("sub")
+        
+    # 3. Authorize: Compare requesting user with the DB 'added_by' field
+    if not shloka.get("added_by") or shloka.get("added_by") != requesting_user:
+        raise HTTPException(
+            status_code=403, 
+            detail="Unauthorized: Only the creator of this shloka can delete it."
+        )
+        
+    # 4. Proceed with deletion
     success = await delete_shloka(shloka_id)
     if not success:
-        raise HTTPException(status_code=404, detail="Shloka not found or delete failed")
+        raise HTTPException(status_code=500, detail="Delete failed")
+        
     return {"message": "Shloka deleted successfully"}
 
 @router.post("/{shloka_id}/enrich")

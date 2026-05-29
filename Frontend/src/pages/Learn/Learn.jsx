@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { useParams, Link } from "react-router-dom";
-import { PlayCircle, Mic, ArrowLeft } from "lucide-react";
+import { useParams, Link, useNavigate } from "react-router-dom";
+import { useUser, useAuth } from "@clerk/clerk-react";
+import { PlayCircle, Mic, ArrowLeft, Trash2 } from "lucide-react";
 import baseUrl from "../../../env";
 import "./styles/LearnStyle.css";
 
@@ -15,9 +16,15 @@ const OmBackground = () => (
 
 function Learn() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const { user } = useUser();
+  const { getToken } = useAuth();
+  const currentUserId = user?.id || null;
+
   const [shloka, setShloka] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     const fetchShloka = async () => {
@@ -80,6 +87,36 @@ function Learn() {
             </span>
             <div className="badge-glow"></div>
           </div>
+          {currentUserId && shloka.added_by === currentUserId && (
+            <button
+              className={`learn-delete-btn ${isDeleting ? 'deleting' : ''}`}
+              disabled={isDeleting}
+              onClick={async () => {
+                if (!window.confirm("Are you sure you wish to remove this verse from the library? This action cannot be undone.")) return;
+                setIsDeleting(true);
+                try {
+                  const token = await getToken();
+                  const response = await fetch(`${baseUrl}/shloka/${id}`, {
+                    method: "DELETE",
+                    headers: { "Authorization": `Bearer ${token}` }
+                  });
+                  if (response.ok) {
+                    navigate("/library");
+                  } else {
+                    const err = await response.json().catch(() => ({}));
+                    alert(err.detail || "Failed to delete shloka.");
+                    setIsDeleting(false);
+                  }
+                } catch {
+                  alert("Unable to reach the server.");
+                  setIsDeleting(false);
+                }
+              }}
+            >
+              <Trash2 size={15} className="learn-delete-icon" />
+              <span>{isDeleting ? 'Removing...' : 'Remove Verse'}</span>
+            </button>
+          )}
         </div>
 
         <main className="learn-main">

@@ -26,6 +26,7 @@ class Shloka(BaseModel):
     breakdown : List[ShlokaPart] = Field(..., description="Breakdown of the shloka into small parts")
     overall_meaning : str = Field(..., description="Jist of the entire shloka in english")
     embedding : Optional[List[float]] = Field(None, description="Vector embedding for search")
+    added_by : Optional[str] = Field(None, description="Username of the person who added the shloka")
     
     class Config : 
         json_schema_extra={
@@ -49,3 +50,4 @@ class AddShlokaRequest(BaseModel):
     source: Optional[str] = Field("User Added", description="Scripture source (e.g. Bhagavad Gita, Upanishads)")
     chapter: Optional[int] = Field(1, description="Chapter number")
     verse: Optional[int] = Field(1, description="Verse number")
+    added_by: Optional[str] = Field(None, description="Username of the person who added the shloka")

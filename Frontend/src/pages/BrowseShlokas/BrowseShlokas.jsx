@@ -1,17 +1,24 @@
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useUser, useAuth } from "@clerk/clerk-react";
 import { 
   Search, 
   ChevronRight, 
   BookOpen, 
   Library as LibraryIcon,
   PlayCircle,
-  Plus
+  Plus,
+  Trash2
 } from "lucide-react";
 import "./styles/BrowseShlokasStyles.css";
 import baseUrl from "../../../env";
 
 function BrowseShlokas() {
+  const navigate = useNavigate();
+  const { user } = useUser();
+  const { getToken } = useAuth();
+  const currentUserId = user?.id || null;
+
   // Navigation State
   const [currentView, setCurrentView] = useState("library"); // 'library' | 'chapters' | 'verses'
   const [selectedSource, setSelectedSource] = useState(null);
@@ -25,6 +32,7 @@ function BrowseShlokas() {
   const [searchMode, setSearchMode] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
 
   // Pagination State
   const [offset, setOffset] = useState(0);
@@ -199,6 +207,40 @@ function BrowseShlokas() {
     return sourceData ? sourceData.chapters : [];
   };
 
+  // Delete handler with confirmation
+  const handleDeleteShloka = async (shlokaId, e) => {
+    e.stopPropagation();
+    e.preventDefault();
+
+    if (!window.confirm("Are you sure you wish to remove this verse from the library? This action cannot be undone.")) {
+      return;
+    }
+
+    setDeletingId(shlokaId);
+    try {
+      const token = await getToken();
+      const response = await fetch(`${baseUrl}/shloka/${shlokaId}`, {
+        method: "DELETE",
+        headers: {
+          "Authorization": `Bearer ${token}`
+        }
+      });
+
+      if (response.ok) {
+        // Remove from both lists
+        setShlokas(prev => prev.filter(s => s.id !== shlokaId));
+        setSearchResults(prev => prev.filter(s => s.id !== shlokaId));
+      } else {
+        const err = await response.json().catch(() => ({}));
+        alert(err.detail || "Failed to delete shloka.");
+      }
+    } catch (err) {
+      alert("Unable to reach the server. Please check your connection.");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   return (
     <div className="browse-container">
       {/* Dynamic Navigation Breadcrumbs */}
@@ -279,6 +321,16 @@ function BrowseShlokas() {
                           <PlayCircle size={16} />
                           Learn
                         </Link>
+                        {currentUserId && shloka.added_by === currentUserId && (
+                          <button
+                            className={`delete-shloka-btn ${deletingId === shloka.id ? 'deleting' : ''}`}
+                            onClick={(e) => handleDeleteShloka(shloka.id, e)}
+                            disabled={deletingId === shloka.id}
+                            title="Remove this verse"
+                          >
+                            <Trash2 size={14} className="delete-icon" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -355,6 +407,16 @@ function BrowseShlokas() {
                           <PlayCircle size={16} />
                           Learn
                         </Link>
+                        {currentUserId && shloka.added_by === currentUserId && (
+                          <button
+                            className={`delete-shloka-btn ${deletingId === shloka.id ? 'deleting' : ''}`}
+                            onClick={(e) => handleDeleteShloka(shloka.id, e)}
+                            disabled={deletingId === shloka.id}
+                            title="Remove this verse"
+                          >
+                            <Trash2 size={14} className="delete-icon" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}
