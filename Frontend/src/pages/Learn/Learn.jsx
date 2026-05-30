@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useUser, useAuth } from "@clerk/clerk-react";
-import { PlayCircle, Mic, ArrowLeft, Trash2 } from "lucide-react";
+import { PlayCircle, Mic, ArrowLeft } from "lucide-react";
+import AnimatedDeleteButton from "../../components/AnimatedDeleteButton/AnimatedDeleteButton";
 import baseUrl from "../../../env";
 import "./styles/LearnStyle.css";
 
@@ -88,10 +89,10 @@ function Learn() {
             <div className="badge-glow"></div>
           </div>
           {currentUserId && shloka.added_by === currentUserId && (
-            <button
-              className={`learn-delete-btn ${isDeleting ? 'deleting' : ''}`}
-              disabled={isDeleting}
-              onClick={async () => {
+            <AnimatedDeleteButton
+              isDeleting={isDeleting}
+              onClick={async (e) => {
+                e.preventDefault();
                 if (!window.confirm("Are you sure you wish to remove this verse from the library? This action cannot be undone.")) return;
                 setIsDeleting(true);
                 try {
@@ -112,10 +113,7 @@ function Learn() {
                   setIsDeleting(false);
                 }
               }}
-            >
-              <Trash2 size={15} className="learn-delete-icon" />
-              <span>{isDeleting ? 'Removing...' : 'Remove Verse'}</span>
-            </button>
+            />
           )}
         </div>
 

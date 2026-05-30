@@ -222,6 +222,7 @@
 .verse-row {
   display: grid;
   grid-template-columns: 100px 1fr auto;
+  gap: 2rem; /* Added gap between columns */
   align-items: center;
   padding: 1.5rem 2.5rem;
   background: var(--glass-bg);
@@ -379,118 +380,5 @@
 .verse-actions {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-}
-
-.delete-shloka-btn {
-  --btn-size: 34px;
-  width: var(--btn-size);
-  height: var(--btn-size);
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--muted-text);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transform: scale(0.85);
-  transition:
-    opacity 0.3s ease,
-    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
-    background 0.25s ease,
-    color 0.25s ease,
-    border-color 0.25s ease,
-    box-shadow 0.3s ease;
-  position: relative;
-  overflow: hidden;
-}
-
-/* Reveal on row hover */
-.verse-row:hover .delete-shloka-btn {
-  opacity: 1;
-  transform: scale(1);
-}
-
-/* Button hover — warm danger tint, not screaming red */
-.delete-shloka-btn:hover {
-  background: rgba(220, 80, 60, 0.08);
-  border-color: rgba(220, 80, 60, 0.35);
-  color: #e05540;
-}
-
-/* Button active press */
-.delete-shloka-btn:active:not(:disabled) {
-  transform: scale(0.88);
-  background: rgba(220, 80, 60, 0.14);
-  transition-duration: 0.08s;
-}
-
-/* Subtle radial ripple on hover */
-.delete-shloka-btn::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(circle at center, rgba(220, 80, 60, 0.15), transparent 70%);
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  pointer-events: none;
-}
-
-.delete-shloka-btn:hover::after {
-  opacity: 1;
-}
-
-/* Icon micro-animation on hover */
-.delete-shloka-btn .delete-icon {
-  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.delete-shloka-btn:hover .delete-icon {
-  transform: rotate(-8deg) scale(1.1);
-}
-
-/* Deleting state — pulsing spinner feel */
-.delete-shloka-btn.deleting {
-  opacity: 1;
-  pointer-events: none;
-  animation: deleteSpinPulse 1s ease-in-out infinite;
-  color: rgba(220, 80, 60, 0.5);
-}
-
-.delete-shloka-btn.deleting .delete-icon {
-  animation: deleteIconSpin 0.8s linear infinite;
-}
-
-@keyframes deleteSpinPulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(0.92); }
-}
-
-@keyframes deleteIconSpin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-/* Focus visible for keyboard a11y */
-.delete-shloka-btn:focus-visible {
-  opacity: 1;
-  transform: scale(1);
-  outline: 2px solid rgba(220, 80, 60, 0.5);
-  outline-offset: 2px;
-}
-
-/* Disabled state */
-.delete-shloka-btn:disabled {
-  cursor: not-allowed;
-}
-
-/* Responsive — always visible on touch devices */
-@media (hover: none) {
-  .delete-shloka-btn {
-    opacity: 1;
-    transform: scale(1);
-  }
+  gap: 1.5rem;
 }

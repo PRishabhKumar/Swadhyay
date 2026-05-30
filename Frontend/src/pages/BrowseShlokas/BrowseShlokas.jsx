@@ -7,9 +7,9 @@ import {
   BookOpen, 
   Library as LibraryIcon,
   PlayCircle,
-  Plus,
-  Trash2
+  Plus
 } from "lucide-react";
+import AnimatedDeleteButton from "../../components/AnimatedDeleteButton/AnimatedDeleteButton";
 import "./styles/BrowseShlokasStyles.css";
 import baseUrl from "../../../env";
 
@@ -322,14 +322,10 @@ function BrowseShlokas() {
                           Learn
                         </Link>
                         {currentUserId && shloka.added_by === currentUserId && (
-                          <button
-                            className={`delete-shloka-btn ${deletingId === shloka.id ? 'deleting' : ''}`}
+                          <AnimatedDeleteButton
                             onClick={(e) => handleDeleteShloka(shloka.id, e)}
-                            disabled={deletingId === shloka.id}
-                            title="Remove this verse"
-                          >
-                            <Trash2 size={14} className="delete-icon" />
-                          </button>
+                            isDeleting={deletingId === shloka.id}
+                          />
                         )}
                       </div>
                     </div>
@@ -408,14 +404,10 @@ function BrowseShlokas() {
                           Learn
                         </Link>
                         {currentUserId && shloka.added_by === currentUserId && (
-                          <button
-                            className={`delete-shloka-btn ${deletingId === shloka.id ? 'deleting' : ''}`}
+                          <AnimatedDeleteButton
                             onClick={(e) => handleDeleteShloka(shloka.id, e)}
-                            disabled={deletingId === shloka.id}
-                            title="Remove this verse"
-                          >
-                            <Trash2 size={14} className="delete-icon" />
-                          </button>
+                            isDeleting={deletingId === shloka.id}
+                          />
                         )}
                       </div>
                     </div>
