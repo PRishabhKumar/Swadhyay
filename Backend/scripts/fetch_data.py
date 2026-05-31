@@ -12,7 +12,9 @@ TARGET_URLS = {
     "Shiv Tandav Stotram" : "https://sanskritdocuments.org/doc_shiva/shivtAND.html",
     "Shiv Mahimna Stotram" : "https://sanskritdocuments.org/doc_shiva/shivamahimean.html",
     "Mahishasur Mardini Stotram" : "https://sanskritdocuments.org/doc_devii/mahisha.html",
-    "Rudrashtakam" : "https://sanskritdocuments.org/doc_shiva/rudra8.html"
+    "Rudrashtakam" : "https://sanskritdocuments.org/doc_shiva/rudra8.html",
+    "Suryashtakam" : "https://www.vignanam.org/hindi/suryashtakam.html",
+    "Aaditya Hridayam" : "https://www.vignanam.org/hindi/aditya-hrudayam.html"
 }
 
 # Destination directory for processed JSONs
@@ -149,7 +151,7 @@ def main():
     if not os.path.exists(OUTPUT_DIR):
         os.makedirs(OUTPUT_DIR)
 
-    for key in TARGET_URLS.keys():
+    for key in list(TARGET_URLS.keys())[-2:]:
         try:
             print(f"\n--- Fetching: {key} ---")            
             headers = {
@@ -163,6 +165,7 @@ def main():
             }
             response = requests.get(TARGET_URLS[key], headers=headers, timeout=15)
             response.raise_for_status()
+            response.encoding = 'utf-8'  # FIX: Force UTF-8 encoding
             
             # Extract title and text
             soup = BeautifulSoup(response.text, 'html.parser')
@@ -170,6 +173,11 @@ def main():
             title = title.split('|')[0].strip() # Clean titles like "Shiva Mahimna | Sanskrit Docs"
             
             raw_content = soup.find('pre').text if soup.find('pre') else soup.get_text()
+            
+            # DEBUG OUTPUT
+            print(f"DEBUG: Raw content length: {len(raw_content)}")
+            print(f"DEBUG: First 1000 chars:\n{raw_content[:1000]}")
+            print(f"DEBUG: Has <pre> tag: {soup.find('pre') is not None}")
             
             print(f"Parsing '{title}'...")
             processed_data = parse_page(raw_content, title)

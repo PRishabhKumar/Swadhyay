@@ -17,13 +17,13 @@ const AnimatedDeleteButton = ({ onClick, isDeleting, className = "" }) => {
       gsap.set(textRef.current, { rotationX: 90, transformOrigin: "top center", y: -15, opacity: 0 });
       gsap.set(buttonRef.current, { transformPerspective: 800 });
 
-      // 2. Build the Motion Timeline (Slower as requested)
+      // 2. Build the Motion Timeline (Faster)
       tlRef.current = gsap.timeline({ paused: true })
         // Expand width with a smooth spring
         .to(textWrapperRef.current, {
           width: "auto",
           opacity: 1,
-          duration: 0.8,
+          duration: 0.5,
           ease: "back.out(1.2)"
         })
         // Swing the text down like a trapdoor
@@ -32,15 +32,15 @@ const AnimatedDeleteButton = ({ onClick, isDeleting, className = "" }) => {
           y: 0,
           opacity: 1,
           color: '#ff3333',
-          duration: 1.0,
+          duration: 0.6,
           ease: "bounce.out"
-        }, "<0.1")
+        }, "<0.05")
         // Button glow
         .to(buttonRef.current, {
           backgroundColor: 'rgba(255, 30, 30, 0.15)',
           borderColor: 'rgba(255, 30, 30, 0.6)',
           boxShadow: '0 8px 25px rgba(255, 30, 30, 0.4)',
-          duration: 0.6,
+          duration: 0.35,
           ease: "power2.out"
         }, "<")
         // Pop the trash lid open
@@ -49,20 +49,20 @@ const AnimatedDeleteButton = ({ onClick, isDeleting, className = "" }) => {
           y: -4,
           x: -2,
           transformOrigin: "left center",
-          duration: 0.8,
+          duration: 0.5,
           ease: "elastic.out(1, 0.4)"
         }, "<")
         // Tilt the bin back slightly
         .to(binRef.current, {
           rotation: 10,
           transformOrigin: "bottom center",
-          duration: 0.8,
+          duration: 0.5,
           ease: "back.out(1.5)"
         }, "<")
         // SVG Color Shift
         .to([lidRef.current, binRef.current], {
           stroke: '#ff3333',
-          duration: 0.4
+          duration: 0.25
         }, "<");
 
     }, buttonRef);
