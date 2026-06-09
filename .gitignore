@@ -42,3 +42,7 @@ Backend/scripts/a.py
 # testing files
 
 Backend/test_db.py
+
+
+# images
+RAG_FOLDER_STRUCTURE.jpg
