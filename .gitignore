@@ -39,6 +39,7 @@ planning docs/
 krishna_gpt_data_source/
 Backend/scratch/
 Backend/scripts/a.py
+.cursor
 # testing files
 
 Backend/test_db.py
