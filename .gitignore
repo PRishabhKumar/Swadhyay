@@ -43,7 +43,12 @@ Backend/scripts/a.py
 # testing files
 
 Backend/test_db.py
+Backend/mongo_connection_test.py
 
 
 # images
 RAG_FOLDER_STRUCTURE.jpg
+
+# patent folders
+
+Patent Work Docs/
