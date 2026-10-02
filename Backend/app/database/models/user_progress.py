@@ -1,12 +1,12 @@
 from pydantic import BaseModel, Field
 from typing import List
-from datetime import datetime
+from datetime import datetime, timezone
 
 class PartProgress(BaseModel):
     part_index : int
     best_accuracy : int = Field(0, ge=0, le=100)
     attempts : int = Field(0, ge=0)
-    last_practiced : datetime = Field(default_factory=datetime.utcnow)
+    last_practiced : datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class UserProgress(BaseModel):
     user_id : str = Field(..., description="Clerk User ID")

@@ -17,6 +17,7 @@ async def get_shlokas(skip : int = 0, limit : int = 20, include_breakdown : bool
     # Convert ObjectId to string for JSON serialization
     for s in shlokas:
         s["id"] = str(s["_id"])
+        del s["_id"]
     return shlokas
 
 # function to find shlokas from the DB based on source

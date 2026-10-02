@@ -1,3 +1,4 @@
+from fastapi import APIRouter, HTTPException
 from app.services.transliteration_service import auto_transliterate
 from app.services.llm_service import get_shloka_breakdown
 

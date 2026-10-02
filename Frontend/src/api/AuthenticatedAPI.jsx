@@ -1,19 +1,27 @@
 import { useAuth } from "@clerk/clerk-react";
-function AuthenticatedAPI() {
-    const {getToken} = useAuth()
-    const authenticatedFetch = async(endpoint, options={})=>{
-        const token = await getToken()
-        const base_url = "http://localhost:8000"
-    }
-    return fetch(`${base_url}${endpoint}`, {
-        ...options,
-        headers: {
+import baseUrl from "../../env";
+
+export function useAuthenticatedFetch() {
+    const { getToken } = useAuth();
+
+    const authenticatedFetch = async (endpoint, options = {}) => {
+        const token = await getToken();
+        const headers = {
+            "Content-Type": "application/json",
             ...options.headers,
-            Authorization: `Bearer ${token}`,
-            "Content-Type":"application/json"
+        };
+
+        if (token) {
+            headers["Authorization"] = `Bearer ${token}`;
         }
-    })
-    return {authenticatedFetch}
+
+        return fetch(`${baseUrl}${endpoint}`, {
+            ...options,
+            headers,
+        });
+    };
+
+    return { authenticatedFetch };
 }
 
-export default AuthenticatedAPI;
+export default useAuthenticatedFetch;

@@ -1,5 +1,5 @@
 from app.database.mongodb.connection import get_db
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List
 from bson import ObjectId, errors
 
@@ -39,7 +39,7 @@ async def update_progress(user_id : str, shloka_id : str, part_index : int, accu
             await db["user_progress"].update_one(
                 {**query, "parts_completed.part_index" : part_index},
                 {
-                    "$set":{"parts_completed.$.last_practiced" : datetime.utcnow()},
+                    "$set":{"parts_completed.$.last_practiced" : datetime.now(timezone.utc)},
                     "$max":{"parts_completed.$.best_accuracy" : accuracy},
                     "$inc":{"parts_completed.$.attempts" : 1}
                 }
@@ -54,7 +54,7 @@ async def update_progress(user_id : str, shloka_id : str, part_index : int, accu
                             "part_index" : part_index,
                             "best_accuracy" : accuracy,
                             "attempts" : 1,
-                            "last_practiced" : datetime.utcnow()
+                            "last_practiced" : datetime.now(timezone.utc)
                         }
                     }
                 }
@@ -91,7 +91,7 @@ async def update_progress(user_id : str, shloka_id : str, part_index : int, accu
                 "part_index" : part_index,
                 "best_accuracy" : accuracy,
                 "attempts" : 1,
-                "last_practiced" : datetime.utcnow()
+                "last_practiced" : datetime.now(timezone.utc)
             }],
             "is_fully_learned" : all_passed,
             "mastery_level": mastery

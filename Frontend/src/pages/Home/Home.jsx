@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { useUser, UserButton } from "@clerk/clerk-react";
+import { useUser, useAuth, UserButton } from "@clerk/clerk-react";
 import { 
   BookOpen, 
   Sparkles, 
@@ -17,48 +17,158 @@ import baseUrl from "../../../env"
 
 function Home() {
   const { user, isLoaded } = useUser();
+  const { getToken, isSignedIn } = useAuth();
   const [greeting, setGreeting] = useState("");
   // state variable for the shloka of the day
-  const [shlokaOftheDay  , setshlokaOftheDay  ] = useState({
+  const [shlokaOftheDay, setshlokaOftheDay] = useState({
     sanskrit: "कर्मण्येवाधिकारस्ते मा फलेषु कदाचन।",
     translation: "You have a right to perform your prescribed duty, but you are not entitled to the fruits of action.",
     source: "Bhagavad Gita 2.47",
     id: "default"
-  })
+  });
 
-
+  const [stats, setStats] = useState({
+    mastered: 0,
+    accuracy: 0,
+    rank: "Novice",
+    streak: 0,
+    loading: true
+  });
+  const [recentShlokaId, setRecentShlokaId] = useState(null);
 
   useEffect(() => {
     const hour = new Date().getHours();
     if (hour < 12) setGreeting("Suprabhat"); // Good Morning in Hindi/Sanskrit
     else if (hour < 18) setGreeting("Shubh Dophar"); // Good Afternoon
     else setGreeting("Shubh Sandhya"); // Good Evening
+
     // function to fetch a random shloka as the shloka of the day
-    const getShlokaOfTheDay = async()=>{
-      try{
+    const getShlokaOfTheDay = async () => {
+      try {
         console.log("Fetching shloka of the day from:", `${baseUrl}/shloka/random`);
-        const response = await fetch(`${baseUrl}/shloka/random`)
+        const response = await fetch(`${baseUrl}/shloka/random`);
         console.log("Response status:", response.status);
-        if(response.ok){
-          const data = await response.json()
+        if (response.ok) {
+          const data = await response.json();
           console.log("Fetched shloka data:", data);
-          setshlokaOftheDay  ({
+          setshlokaOftheDay({
             sanskrit: data.text?.sanskrit || data.sanskrit || data.text,
             translation: data.overall_meaning || data.meaning,
             source: `${data.source || "Anonymous"} ${data.chapter}.${data.verse}`,
             id: data.id || data._id
-          })
+          });
         } else {
           console.error("Response not OK");
         }
+      } catch (error) {
+        console.error("This error occurred in fetching the shloka of the day...", error);
       }
-      catch(error){
-        console.error("This error occured in fetching the shloka of the day...", error)
-      }
-    }
+    };
 
     getShlokaOfTheDay();
   }, []);
+
+  // Fetch real user progress and mastery stats
+  useEffect(() => {
+    const fetchUserStats = async () => {
+      if (!isLoaded) return;
+      if (!isSignedIn || !user?.id) {
+        setStats({ mastered: 0, accuracy: 0, rank: "Novice", streak: 0, loading: false });
+        return;
+      }
+
+      try {
+        const token = await getToken();
+        const response = await fetch(`${baseUrl}/progress/${user.id}`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json"
+          }
+        });
+
+        if (response.ok) {
+          const records = await response.json();
+          const masteredCount = records.filter(r => r.mastery_level === "Mastered" || r.is_fully_learned).length;
+
+          let totalAcc = 0;
+          let partCount = 0;
+          const practiceDates = new Set();
+
+          records.forEach(r => {
+            (r.parts_completed || []).forEach(p => {
+              if (typeof p.best_accuracy === "number") {
+                totalAcc += p.best_accuracy;
+                partCount++;
+              }
+              if (p.last_practiced) {
+                const dateStr = new Date(p.last_practiced).toISOString().split("T")[0];
+                practiceDates.add(dateStr);
+              }
+            });
+          });
+
+          const avgAccuracy = partCount > 0 ? Math.round(totalAcc / partCount) : 0;
+
+          let rank = "Novice";
+          if (masteredCount >= 20) rank = "Acharya";
+          else if (masteredCount >= 10) rank = "Vidvan";
+          else if (masteredCount >= 5) rank = "Abhyasi";
+          else if (masteredCount >= 1) rank = "Seeker";
+
+          // Calculate streak based on practice activity
+          let streak = 0;
+          if (practiceDates.size > 0) {
+            const today = new Date();
+            const formatLocalDate = (d) => {
+              const year = d.getFullYear();
+              const month = String(d.getMonth() + 1).padStart(2, "0");
+              const day = String(d.getDate()).padStart(2, "0");
+              return `${year}-${month}-${day}`;
+            };
+
+            let checkDate = new Date(today);
+            let todayStr = formatLocalDate(checkDate);
+
+            if (!practiceDates.has(todayStr)) {
+              checkDate.setDate(checkDate.getDate() - 1);
+            }
+
+            while (practiceDates.has(formatLocalDate(checkDate))) {
+              streak++;
+              checkDate.setDate(checkDate.getDate() - 1);
+            }
+          }
+
+          // Find most recent practiced shloka for quick resume
+          if (records.length > 0) {
+            const sorted = [...records].sort((a, b) => {
+              const aLatest = Math.max(...(a.parts_completed || []).map(p => new Date(p.last_practiced || 0).getTime()), 0);
+              const bLatest = Math.max(...(b.parts_completed || []).map(p => new Date(p.last_practiced || 0).getTime()), 0);
+              return bLatest - aLatest;
+            });
+            if (sorted[0]?.shloka_id) {
+              setRecentShlokaId(sorted[0].shloka_id);
+            }
+          }
+
+          setStats({
+            mastered: masteredCount,
+            accuracy: avgAccuracy,
+            rank,
+            streak,
+            loading: false
+          });
+        } else {
+          setStats(prev => ({ ...prev, loading: false }));
+        }
+      } catch (err) {
+        console.error("Error fetching user stats:", err);
+        setStats(prev => ({ ...prev, loading: false }));
+      }
+    };
+
+    fetchUserStats();
+  }, [isLoaded, isSignedIn, user?.id, getToken]);
 
   return (
     <div className="home-container">
@@ -76,7 +186,7 @@ function Home() {
           </div>
           <div className="streak-badge float-anim">
             <Flame size={20} className="flame-icon" />
-            <span>3 Day Streak</span>
+            <span>{stats.loading ? "--" : `${stats.streak} Day Streak`}</span>
           </div>
         </section>
 
@@ -87,14 +197,14 @@ function Home() {
                 <Sparkles size={16} />
                 <span>Shloka of the Day</span>
               </div>
-              <h3 className="sanskrit-text">{shlokaOftheDay .sanskrit}</h3>
+              <h3 className="sanskrit-text">{shlokaOftheDay.sanskrit}</h3>
               <p className="translation-text">
-                "{shlokaOftheDay .translation}"
+                "{shlokaOftheDay.translation}"
               </p>
               <div className="card-footer">
-                 <span className="source-text">— {shlokaOftheDay .source}</span>
-                 {/* Replaced button with Link to the learn page */}
-                 <Link to={`/learn/${shlokaOftheDay .id}`} className="home-primary-btn sm-btn" style={{textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.5rem'}}>
+                 <span className="source-text">— {shlokaOftheDay.source}</span>
+                 {/* Link to the learn page */}
+                 <Link to={`/learn/${shlokaOftheDay.id}`} className="home-primary-btn sm-btn" style={{textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.5rem'}}>
                    <PlayCircle size={18} />
                    Learn Now
                  </Link>
@@ -107,21 +217,21 @@ function Home() {
            <div className="stat-card glass-panel">
               <BookOpen size={28} className="stat-icon" />
               <div className="stat-info">
-                 <span className="stat-value">12</span>
+                 <span className="stat-value">{stats.loading ? "--" : stats.mastered}</span>
                  <span className="stat-label">Shlokas Mastered</span>
               </div>
            </div>
            <div className="stat-card glass-panel">
               <Target size={28} className="stat-icon" />
               <div className="stat-info">
-                 <span className="stat-value">85%</span>
+                 <span className="stat-value">{stats.loading ? "--" : `${stats.accuracy}%`}</span>
                  <span className="stat-label">Accuracy Score</span>
               </div>
            </div>
            <div className="stat-card glass-panel">
               <Award size={28} className="stat-icon" />
               <div className="stat-info">
-                 <span className="stat-value">Novice</span>
+                 <span className="stat-value">{stats.loading ? "--" : stats.rank}</span>
                  <span className="stat-label">Current Rank</span>
               </div>
            </div>
@@ -140,13 +250,13 @@ function Home() {
                <ArrowRight className="action-arrow" size={24} />
             </Link>
 
-            <Link to="/practice" className="module-card glass-panel">
+            <Link to={recentShlokaId ? `/learn/${recentShlokaId}` : (shlokaOftheDay.id !== "default" ? `/learn/${shlokaOftheDay.id}` : "/library")} className="module-card glass-panel">
                <div className="module-content">
                  <div className="module-icon-wrapper">
                     <PlayCircle size={28} />
                  </div>
                  <h3>Resume Practice</h3>
-                 <p>Continue from where you left off yesterday.</p>
+                 <p>{recentShlokaId ? "Continue your ongoing practice session." : "Start practicing with recommended shlokas."}</p>
                </div>
                <ArrowRight className="action-arrow" size={24} />
             </Link>

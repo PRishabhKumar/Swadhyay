@@ -1,6 +1,6 @@
 from app.database.models.chat import ChatHistory, ChatMessage
 from app.database.mongodb.connection import get_db
-from datetime import datetime
+from datetime import datetime, timezone
 
 async def get_chat_history(user_id : str, session_id : str):
     db = get_db()
@@ -13,14 +13,14 @@ async def save_chat(user_id : str, session_id : str, role : str, content : str, 
         "role" : role,
         "content": content,
         "referenced_shlokas" : referenced_shlokas,
-        "timestamp" : datetime.utcnow()
+        "timestamp" : datetime.now(timezone.utc)
     }
     await db["chat_history"].update_one(
         {"user_id" : user_id, "session_id" : session_id},
         {
             
             "$push":{"messages" : new_chat_message}, # add the new message
-            "$set":{"updated_at" : datetime.utcnow()} # set the updation time
+            "$set":{"updated_at" : datetime.now(timezone.utc)} # set the updation time
         },
         upsert=True
     )
