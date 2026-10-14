@@ -103,9 +103,21 @@ function Learn() {
     setCurrentTime(0);
   }, []);
 
-  const handleOpenModal = () => {
+  const handleOpenModal = async () => {
     setShowAudioModal(true);
     setIsAudioLoading(true);
+
+    try {
+      const response = await fetch(`${baseUrl}/voice/listen/${id}`);
+      if (!response.ok) throw new Error("Failed to fetch audio url");
+      const data = await response.json();
+      if (audioRef.current) {
+        audioRef.current.src = data.audio_url;
+      }
+    } catch (e) {
+      console.error(e);
+      setIsAudioLoading(false);
+    }
   };
 
   const handleCloseModal = () => {
@@ -353,7 +365,6 @@ function Learn() {
           <div className="audio-modal-glass">
             <audio
               ref={audioRef}
-              src={`${baseUrl}/voice/listen/${id}`}
               onTimeUpdate={handleTimeUpdate}
               onLoadedData={handleAudioLoaded}
               onEnded={handleAudioEnded}

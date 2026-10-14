@@ -119,6 +119,16 @@ async def update_shloka(id : str, data : dict):
     except (errors.InvalidId, TypeError):
         return False
 
+# function to update a shloka audio_url
+
+async def update_shloka_audio_url(id: str, url: str):
+    db = get_db()
+    try:
+        result = await db["shlokas"].update_one({"_id" : ObjectId(id)}, {"$set" : {"audio_url": url}})
+        return result.modified_count > 0
+    except (errors.InvalidId, TypeError):
+        return False
+
 # function to delete a shloka
 
 async def delete_shloka(id : str):

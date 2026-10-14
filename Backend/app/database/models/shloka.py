@@ -27,6 +27,7 @@ class Shloka(BaseModel):
     overall_meaning : str = Field(..., description="Jist of the entire shloka in english")
     embedding : Optional[List[float]] = Field(None, description="Vector embedding for search")
     added_by : Optional[str] = Field(None, description="Username of the person who added the shloka")
+    audio_url : Optional[str] = Field(None, description="Cloudinary CDN URL for the TTS audio")
     
     class Config : 
         json_schema_extra={
