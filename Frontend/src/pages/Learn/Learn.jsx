@@ -3,7 +3,8 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import { useUser, useAuth } from "@clerk/clerk-react";
 import {
   PlayCircle, PauseCircle, Loader2, Mic, ArrowLeft,
-  Volume2, VolumeX, RotateCcw, X
+  Volume2, VolumeX, RotateCcw, X, Square, Sparkles, CheckCircle2,
+  AlertCircle, RefreshCw, Award
 } from "lucide-react";
 import AnimatedDeleteButton from "../../components/AnimatedDeleteButton/AnimatedDeleteButton";
 import baseUrl from "../../../env";
@@ -47,6 +48,7 @@ function Learn() {
   const [error, setError] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  // Listen (TTS) Modal States
   const [showAudioModal, setShowAudioModal] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isAudioLoading, setIsAudioLoading] = useState(false);
@@ -57,20 +59,44 @@ function Learn() {
   const [isMuted, setIsMuted] = useState(false);
   const [playbackRate, setPlaybackRate] = useState(1);
 
+  // Speak (Pronunciation Assessment) States
+  const [showChantModal, setShowChantModal] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [assessmentResult, setAssessmentResult] = useState(null);
+  const [assessmentError, setAssessmentError] = useState(null);
+  const [selectedWordIndex, setSelectedWordIndex] = useState(null);
+
   const audioRef = useRef(null);
   const progressRef = useRef(null);
   const shlokaRef = useRef(null);
   shlokaRef.current = shloka;
 
+  // MediaRecorder Refs
+  const mediaRecorderRef = useRef(null);
+  const audioStreamRef = useRef(null);
+  const audioChunksRef = useRef([]);
+  const timerIntervalRef = useRef(null);
+  const resultsRef = useRef(null);
+
+  // Cleanup on unmount
   useEffect(() => {
     return () => {
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current.src = "";
       }
+      if (timerIntervalRef.current) {
+        clearInterval(timerIntervalRef.current);
+      }
+      if (audioStreamRef.current) {
+        audioStreamRef.current.getTracks().forEach((track) => track.stop());
+      }
     };
   }, []);
 
+  // --- Listen Handlers ---
   const handleTimeUpdate = useCallback(() => {
     const audio = audioRef.current;
     const sk = shlokaRef.current;
@@ -179,6 +205,154 @@ function Learn() {
     }
   };
 
+  // --- Speak (Chanting & Evaluation) Handlers ---
+  const handleOpenChantStudio = async () => {
+    setAssessmentError(null);
+    setShowChantModal(true);
+    setRecordingSeconds(0);
+    setIsAnalyzing(false);
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioStreamRef.current = stream;
+
+      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+        ? "audio/webm;codecs=opus"
+        : (MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "");
+
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      audioChunksRef.current = [];
+
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) {
+          audioChunksRef.current.push(e.data);
+        }
+      };
+
+      recorder.onstop = () => {
+        const audioBlob = new Blob(audioChunksRef.current, {
+          type: recorder.mimeType || "audio/webm"
+        });
+        submitChantingAudio(audioBlob);
+      };
+
+      recorder.start(200);
+      mediaRecorderRef.current = recorder;
+      setIsRecording(true);
+
+      timerIntervalRef.current = setInterval(() => {
+        setRecordingSeconds((prev) => prev + 1);
+      }, 1000);
+    } catch (err) {
+      console.error("Microphone access error:", err);
+      setAssessmentError(
+        "Microphone access was denied or not found. Please enable microphone permissions in your browser to practice chanting."
+      );
+      setIsRecording(false);
+    }
+  };
+
+  const handleStopRecording = () => {
+    if (timerIntervalRef.current) {
+      clearInterval(timerIntervalRef.current);
+      timerIntervalRef.current = null;
+    }
+
+    if (mediaRecorderRef.current && isRecording) {
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+    }
+
+    if (audioStreamRef.current) {
+      audioStreamRef.current.getTracks().forEach((track) => track.stop());
+      audioStreamRef.current = null;
+    }
+  };
+
+  const handleCancelRecording = () => {
+    if (timerIntervalRef.current) {
+      clearInterval(timerIntervalRef.current);
+      timerIntervalRef.current = null;
+    }
+
+    if (mediaRecorderRef.current) {
+      mediaRecorderRef.current.onstop = null;
+      if (mediaRecorderRef.current.state !== "inactive") {
+        mediaRecorderRef.current.stop();
+      }
+      mediaRecorderRef.current = null;
+    }
+
+    if (audioStreamRef.current) {
+      audioStreamRef.current.getTracks().forEach((track) => track.stop());
+      audioStreamRef.current = null;
+    }
+
+    setIsRecording(false);
+    setIsAnalyzing(false);
+    setShowChantModal(false);
+    setRecordingSeconds(0);
+  };
+
+  const submitChantingAudio = async (blob) => {
+    setIsAnalyzing(true);
+    setAssessmentError(null);
+
+    try {
+      const formData = new FormData();
+      formData.append("audio", blob, "chanting.webm");
+      formData.append("shloka_id", id);
+
+      const response = await fetch(`${baseUrl}/voice/assess`, {
+        method: "POST",
+        body: formData
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.detail || "Pronunciation evaluation failed on server.");
+      }
+
+      const result = await response.json();
+      setAssessmentResult(result);
+      setShowChantModal(false);
+      setSelectedWordIndex(null);
+
+      // Auto-sync with User Progress API if authenticated
+      if (currentUserId && result.overall_accuracy !== undefined) {
+        try {
+          const token = await getToken();
+          await fetch(`${baseUrl}/progress/update`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({
+              user_id: currentUserId,
+              shloka_id: id,
+              part_index: 0,
+              accuracy: Math.round(result.overall_accuracy)
+            })
+          });
+        } catch (syncErr) {
+          console.warn("Could not sync user progress score:", syncErr);
+        }
+      }
+
+      // Smooth scroll to results HUD
+      setTimeout(() => {
+        resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 250);
+
+    } catch (err) {
+      console.error("Evaluation error:", err);
+      setAssessmentError(err.message || "Failed to process audio recording.");
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
   useEffect(() => {
     const fetchShloka = async () => {
       try {
@@ -224,6 +398,14 @@ function Learn() {
   }
 
   const progressPercent = duration ? (currentTime / duration) * 100 : 0;
+  const radius = 45;
+  const circumference = 2 * Math.PI * radius;
+  const accuracyScore = assessmentResult ? assessmentResult.overall_accuracy : 0;
+  const strokeOffset = circumference - (accuracyScore / 100) * circumference;
+
+  const selectedEvaluation = selectedWordIndex !== null && assessmentResult?.evaluations
+    ? assessmentResult.evaluations[selectedWordIndex]
+    : null;
 
   return (
     <>
@@ -284,6 +466,7 @@ function Learn() {
               </div>
 
               <div className="action-buttons">
+                {/* Listen (TTS) Button */}
                 <div className="btn-wrapper">
                   <button className="divine-btn listen-btn" onClick={handleOpenModal}>
                     <span className="btn-content">
@@ -297,8 +480,13 @@ function Learn() {
                     ))}
                   </div>
                 </div>
+
+                {/* Speak (Chanting Evaluation) Button */}
                 <div className="btn-wrapper">
-                  <button className="divine-btn speak-btn">
+                  <button
+                    className="divine-btn speak-btn"
+                    onClick={handleOpenChantStudio}
+                  >
                     <span className="btn-content">
                       <Mic size={22} className="btn-icon" />
                       <span className="btn-text">Speak</span>
@@ -312,6 +500,173 @@ function Learn() {
                 </div>
               </div>
             </section>
+
+            {/* Vedic Pronunciation Assessment Results HUD */}
+            {assessmentResult && (
+              <section className="premium-glass fade-in" style={{ marginTop: "32px", padding: "28px" }} ref={resultsRef}>
+                <div className="vedic-assessment-hud">
+                  {/* Top Score Panel */}
+                  <div className="hud-score-panel">
+                    <div className="circular-gauge-wrapper">
+                      <svg className="circular-gauge-svg" viewBox="0 0 100 100">
+                        <circle
+                          className="gauge-bg-circle"
+                          cx="50"
+                          cy="50"
+                          r={radius}
+                        />
+                        <circle
+                          className={`gauge-progress-circle ${accuracyScore >= 85
+                              ? "status-mastered"
+                              : accuracyScore >= 60
+                                ? "status-developing"
+                                : "status-practice"
+                            }`}
+                          cx="50"
+                          cy="50"
+                          r={radius}
+                          strokeDasharray={circumference}
+                          strokeDashoffset={strokeOffset}
+                        />
+                      </svg>
+                      <div className="gauge-center-text">
+                        <span className="gauge-percent">{Math.round(accuracyScore)}%</span>
+                        <span className="gauge-label">Accuracy</span>
+                      </div>
+                    </div>
+
+                    <div className="hud-verdict-info">
+                      <div className={`verdict-badge ${accuracyScore >= 85
+                          ? "badge-mastered"
+                          : accuracyScore >= 60
+                            ? "badge-developing"
+                            : "badge-practice"
+                        }`}>
+                        <Award size={14} />
+                        <span>
+                          {accuracyScore >= 85
+                            ? "Shuddha • Pure Chanting"
+                            : accuracyScore >= 60
+                              ? "Madhyama • Minor Corrections"
+                              : "Abhyasa • Keep Practicing"}
+                        </span>
+                      </div>
+                      <h4 className="verdict-title">
+                        {accuracyScore >= 85
+                          ? "Divine Phonetic Harmony"
+                          : accuracyScore >= 60
+                            ? "Commendable Recitation"
+                            : "Daily Abhyasa Recommended"}
+                      </h4>
+                      <p className="verdict-desc">
+                        {accuracyScore >= 85
+                          ? "Sanskrit phonemes and sandhi conjuncts pronounced with pristine clarity."
+                          : accuracyScore >= 60
+                            ? "Good chanting cadence. Tap highlighted syllables below to polish nuances."
+                            : "Regular recitation strengthens breath control (pranayama) and phonetic precision."}
+                      </p>
+
+                      <div className="hud-stat-pills">
+                        <span className="stat-pill pill-correct">
+                          Pure: {assessmentResult.correct_count ?? assessmentResult.evaluations?.filter(e => e.status === "correct").length}
+                        </span>
+                        <span className="stat-pill pill-mispronounced">
+                          Minor: {assessmentResult.mispronounced_count ?? assessmentResult.evaluations?.filter(e => e.status === "mispronounced").length}
+                        </span>
+                        <span className="stat-pill pill-incorrect">
+                          Needs Work: {assessmentResult.incorrect_count ?? assessmentResult.evaluations?.filter(e => e.status === "incorrect").length}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Word-by-Word Heatmap */}
+                  <div className="heatmap-section">
+                    <div className="heatmap-header">
+                      <h4 className="heatmap-title">Word-by-Word Chanting Heatmap</h4>
+                      <span className="heatmap-hint">Tap any word to inspect phonetic accuracy &amp; comparison</span>
+                    </div>
+
+                    <div className="heatmap-words-grid">
+                      {assessmentResult.evaluations?.map((ev, idx) => {
+                        const isSelected = selectedWordIndex === idx;
+                        return (
+                          <div
+                            key={idx}
+                            className={`heatmap-word-pill status-${ev.status} ${isSelected ? "active-pill" : ""}`}
+                            onClick={() => setSelectedWordIndex(isSelected ? null : idx)}
+                          >
+                            <span>{ev.word}</span>
+                            <span style={{ fontSize: "0.74rem", opacity: 0.75, fontWeight: 700 }}>
+                              {Math.round(ev.score)}%
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Word Detail Card (When a word is tapped) */}
+                    {selectedEvaluation && (
+                      <div className="word-detail-card fade-in">
+                        <div className="word-detail-header">
+                          <span className="detail-word-sanskrit">{selectedEvaluation.word}</span>
+                          <span className={`detail-score-badge status-${selectedEvaluation.status}`}>
+                            {selectedEvaluation.score}% Phonetic Match
+                          </span>
+                        </div>
+
+                        <div className="word-detail-comparison">
+                          <div className="comparison-box">
+                            <span className="comparison-label">Scripture Target</span>
+                            <span className="comparison-val">{selectedEvaluation.word}</span>
+                            {selectedEvaluation.target_iast && (
+                              <span className="comparison-iast">/{selectedEvaluation.target_iast}/</span>
+                            )}
+                          </div>
+
+                          <div className="comparison-box">
+                            <span className="comparison-label">Detected from Voice</span>
+                            <span className="comparison-val">
+                              {selectedEvaluation.spoken || "— (Omitted / Skipped)"}
+                            </span>
+                            {selectedEvaluation.spoken_iast && (
+                              <span className="comparison-iast">/{selectedEvaluation.spoken_iast}/</span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="detail-feedback-note">
+                          {selectedEvaluation.status === "correct"
+                            ? " Flawless Vedic articulation."
+                            : selectedEvaluation.status === "mispronounced"
+                              ? " Near pure recitation. Check vowel elongation or nasalisation (anusvara/visarga)."
+                              : " Syllable missed or substituted. Listen to the audio model above to master its cadence."}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Recognized Speech Transcription */}
+                    {assessmentResult.transcription && (
+                      <div className="recognized-voice-box">
+                        <span className="recognized-label">Sanskrit Speech Recognizer Output:</span>
+                        <p className="recognized-text">&ldquo;{assessmentResult.transcription}&rdquo;</p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Actions */}
+                  <div className="hud-actions">
+                    <button className="hud-btn hud-btn-retry" onClick={handleOpenChantStudio}>
+                      <RefreshCw size={16} />
+                      <span>Chant Again</span>
+                    </button>
+                    <button className="hud-btn hud-btn-close" onClick={() => setAssessmentResult(null)}>
+                      Dismiss Analysis
+                    </button>
+                  </div>
+                </div>
+              </section>
+            )}
 
             {shloka.breakdown && shloka.breakdown.length > 0 && (
               <section className="breakdown-section premium-glass">
@@ -360,6 +715,7 @@ function Learn() {
         </div>
       </div>
 
+      {/* Listen Modal */}
       {showAudioModal && (
         <div className="audio-modal-overlay" onClick={(e) => e.target === e.currentTarget && handleCloseModal()}>
           <div className="audio-modal-glass">
@@ -457,6 +813,104 @@ function Learn() {
                 <span className="chunk-english">
                   {shloka.breakdown[activePartIndex].english_chunk}
                 </span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Speak / Chanting Studio Modal */}
+      {showChantModal && (
+        <div
+          className="speak-modal-overlay"
+          onClick={(e) => e.target === e.currentTarget && !isAnalyzing && handleCancelRecording()}
+        >
+          <div className="speak-modal-glass fade-in">
+            {!isAnalyzing && (
+              <button className="modal-close-btn" onClick={handleCancelRecording}>
+                <X size={20} />
+              </button>
+            )}
+
+            <div className="studio-header">
+              <div className="studio-om">&#x950;</div>
+              <h3 className="studio-title">Svara-Siddhi &bull; Chanting Studio</h3>
+              <p className="studio-subtitle">
+                Recite the shloka into your microphone with devotion and clarity
+              </p>
+            </div>
+
+            {/* In-Studio Shloka Prompter */}
+            <div className="studio-verse-card">
+              <div className="studio-verse-sanskrit">{stripBrackets(shloka.text.sanskrit)}</div>
+              <div className="studio-verse-ref">
+                {shloka.source.replace(/([A-Z])/g, " $1").trim()} &bull; Adhyaya {shloka.chapter}, Verse {shloka.verse}
+              </div>
+            </div>
+
+            {/* Error notice if mic failed */}
+            {assessmentError && (
+              <div className="speak-error-banner">
+                <div className="error-icon-wrapper">
+                  <AlertCircle size={24} />
+                </div>
+                <div>
+                  <h5 className="error-title">Microphone Error</h5>
+                  <p className="error-message">{assessmentError}</p>
+                </div>
+              </div>
+            )}
+
+            {/* State A: Recording Live */}
+            {isRecording && (
+              <div className="studio-recording-session">
+                <div className="recording-live-indicator">
+                  <span className="pulse-dot"></span>
+                  <span>Chanting &bull; {formatTime(recordingSeconds)}</span>
+                </div>
+
+                <div className="soundwave-visualizer">
+                  <div className="soundwave-bar"></div>
+                  <div className="soundwave-bar"></div>
+                  <div className="soundwave-bar"></div>
+                  <div className="soundwave-bar"></div>
+                  <div className="soundwave-bar"></div>
+                  <div className="soundwave-bar"></div>
+                  <div className="soundwave-bar"></div>
+                  <div className="soundwave-bar"></div>
+                  <div className="soundwave-bar"></div>
+                  <div className="soundwave-bar"></div>
+                </div>
+
+                <div className="recording-controls">
+                  <button
+                    className="studio-finish-btn"
+                    onClick={handleStopRecording}
+                  >
+                    <Square size={16} fill="currentColor" />
+                    <span>Finish &amp; Evaluate</span>
+                  </button>
+                  <button
+                    className="studio-cancel-btn"
+                    onClick={handleCancelRecording}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* State B: Analyzing Chanting */}
+            {isAnalyzing && (
+              <div className="studio-analyzing-container">
+                <div className="mandala-spinner-wrapper">
+                  <div className="mandala-spinner-ring"></div>
+                  <span className="mandala-spinner-om">&#x950;</span>
+                </div>
+                <h4 className="analyzing-title">Analyzing Vedic Phonetics...</h4>
+                <p className="analyzing-text">
+                  Transcribing Sanskrit voice via Bhashini ASR &bull; Computing Needleman-Wunsch sequence alignment
+                </p>
               </div>
             )}
           </div>
