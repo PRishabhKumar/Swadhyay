@@ -42,6 +42,22 @@
   padding: 0.25rem 0;
 }
 
+.nav-chat-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+@media (max-width: 600px) {
+  .header-actions {
+    gap: 1rem;
+  }
+
+  .nav-chat-link span {
+    display: none;
+  }
+}
+
 .dashboard-link:hover {
   color: var(--saffron-primary);
 }

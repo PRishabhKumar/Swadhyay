@@ -12,20 +12,19 @@ class UserProgress(BaseModel):
     user_id : str = Field(..., description="Clerk User ID")
     shloka_id : str = Field(..., description="Reference to the shloka doc ID")
     parts_completed : List[PartProgress] = Field(default_factory=list)
-    fully_learned : bool = Field(False, description="True when all parts are above 85% completed")
+    best_accuracy : int = Field(0, ge=0, le=100)
+    attempts : int = Field(0, ge=0)
+    last_practiced : datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    is_fully_learned : bool = Field(False, description="True when the best full recitation is at least 85% accurate")
     mastery_level : str = Field("Beginner", pattern="^(Beginner|Intermediate|Mastered)$")
     def update_mastery_level(self):
-        # this has the logic needed to calculate the accuracy based on the 85% completion condition
-        if not self.parts_completed:
-            return
-        all_passed = all(p.best_accuracy >= 85 for p in self.parts_completed)
-        self.fully_learned = all_passed
-        
-        if all_passed:
+        part_best = max((p.best_accuracy for p in self.parts_completed), default=0)
+        self.best_accuracy = max(self.best_accuracy, part_best)
+        self.is_fully_learned = self.best_accuracy >= 85
+
+        if self.is_fully_learned:
             self.mastery_level = "Mastered"
-        elif any(p.best_accuracy > 50 for p in self.parts_completed):
+        elif self.best_accuracy >= 50:
             self.mastery_level = "Intermediate"
         else:
             self.mastery_level = "Beginner"
-        
-    

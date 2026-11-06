@@ -2,11 +2,9 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { 
   SignedIn, 
-  SignedOut, 
-  UserButton, 
-  SignInButton 
+  UserButton
 } from "@clerk/clerk-react";
-import { Book, Home, BookOpen, Flame } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import SwastikIcon from "../SwastikIcon";
 import './Navbar.css';
 
@@ -21,6 +19,10 @@ function Navbar() {
       </Link>
       <div className="header-actions">
          <Link to="/library" className={`dashboard-link ${location.pathname === '/library' ? 'active' : ''}`}>Library</Link>
+         <Link to="/ask" className={`dashboard-link nav-chat-link ${location.pathname === '/ask' ? 'active' : ''}`}>
+           <MessageCircle size={17} />
+           <span>Ask Swadhyay</span>
+         </Link>
          <SignedIn>
             <UserButton afterSignOutUrl="/" />
          </SignedIn>

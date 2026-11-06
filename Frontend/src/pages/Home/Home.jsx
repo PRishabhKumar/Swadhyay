@@ -15,6 +15,14 @@ import SwastikIcon from "../../components/SwastikIcon";
 import "./Home.css";
 import baseUrl from "../../../env"
 
+const MASTERY_ACCURACY_THRESHOLD = 85;
+
+function getBestRecitationAccuracy(record) {
+  const accuracies = [record.best_accuracy, ...(record.parts_completed || []).map(part => part.best_accuracy)]
+    .filter(value => typeof value === "number");
+  return accuracies.length > 0 ? Math.max(...accuracies) : 0;
+}
+
 function Home() {
   const { user, isLoaded } = useUser();
   const { getToken, isSignedIn } = useAuth();
@@ -29,6 +37,7 @@ function Home() {
 
   const [stats, setStats] = useState({
     mastered: 0,
+    practicing: 0,
     accuracy: 0,
     rank: "Novice",
     streak: 0,
@@ -73,7 +82,7 @@ function Home() {
     const fetchUserStats = async () => {
       if (!isLoaded) return;
       if (!isSignedIn || !user?.id) {
-        setStats({ mastered: 0, accuracy: 0, rank: "Novice", streak: 0, loading: false });
+        setStats({ mastered: 0, practicing: 0, accuracy: 0, rank: "Novice", streak: 0, loading: false });
         return;
       }
 
@@ -88,7 +97,13 @@ function Home() {
 
         if (response.ok) {
           const records = await response.json();
-          const masteredCount = records.filter(r => r.mastery_level === "Mastered" || r.is_fully_learned).length;
+          const attemptedShlokaAccuracies = records.map(getBestRecitationAccuracy);
+          const masteredCount = attemptedShlokaAccuracies.filter(
+            bestAccuracy => bestAccuracy >= MASTERY_ACCURACY_THRESHOLD
+          ).length;
+          const practicingCount = attemptedShlokaAccuracies.filter(
+            bestAccuracy => bestAccuracy < MASTERY_ACCURACY_THRESHOLD
+          ).length;
 
           let totalAcc = 0;
           let partCount = 0;
@@ -153,6 +168,7 @@ function Home() {
 
           setStats({
             mastered: masteredCount,
+            practicing: practicingCount,
             accuracy: avgAccuracy,
             rank,
             streak,
@@ -219,6 +235,13 @@ function Home() {
               <div className="stat-info">
                  <span className="stat-value">{stats.loading ? "--" : stats.mastered}</span>
                  <span className="stat-label">Shlokas Mastered</span>
+              </div>
+           </div>
+           <div className="stat-card glass-panel">
+              <PlayCircle size={28} className="stat-icon" />
+              <div className="stat-info">
+                 <span className="stat-value">{stats.loading ? "--" : stats.practicing}</span>
+                 <span className="stat-label">Currently Practicing</span>
               </div>
            </div>
            <div className="stat-card glass-panel">

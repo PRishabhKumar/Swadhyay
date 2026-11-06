@@ -322,7 +322,7 @@ function Learn() {
       if (currentUserId && result.overall_accuracy !== undefined) {
         try {
           const token = await getToken();
-          await fetch(`${baseUrl}/progress/update`, {
+          const progressResponse = await fetch(`${baseUrl}/progress/update`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -335,6 +335,10 @@ function Learn() {
               accuracy: Math.round(result.overall_accuracy)
             })
           });
+          if (!progressResponse.ok) {
+            const progressError = await progressResponse.json().catch(() => ({}));
+            throw new Error(progressError.detail || "Could not save recitation progress.");
+          }
         } catch (syncErr) {
           console.warn("Could not sync user progress score:", syncErr);
         }
@@ -607,7 +611,7 @@ function Learn() {
 
                     {/* Word Detail Card (When a word is tapped) */}
                     {selectedEvaluation && (
-                      <div className="word-detail-card fade-in">
+                      <div className="word-detail-card">
                         <div className="word-detail-header">
                           <span className="detail-word-sanskrit">{selectedEvaluation.word}</span>
                           <span className={`detail-score-badge status-${selectedEvaluation.status}`}>

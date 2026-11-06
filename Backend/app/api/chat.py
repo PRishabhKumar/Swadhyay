@@ -1,50 +1,123 @@
-from fastapi import APIRouter, HTTPException, Depends
-from pydantic import BaseModel
-from app.database.crud.chat_crud import save_chat, get_chat_history, list_user_sessions
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+
 from app.api.middleware.clerk_auth import clerk_auth
-from app.services.llm_service import get_chat_response
-from app.services.vector_service import get_context_for_rag
+from app.database.crud.chat_crud import (
+    get_chat_history,
+    get_chat_session,
+    list_user_sessions,
+    save_chat,
+    save_retrieved_documents,
+)
+from app.services.llm_service import get_chat_response, should_retrieve_more_context
+from app.services.vector_service import (
+    format_context_documents,
+    merge_context_documents,
+    retrieve_context_documents,
+)
+
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
 
+
 class ChatQueryReq(BaseModel):
-    user_id : str
-    session_id : str
-    query : str
-    
-# this is the endpoint to ask a new query
-@router.post("/query", dependencies=[Depends(clerk_auth)])
-async def process_query(req : ChatQueryReq):
+    user_id: str = Field(..., min_length=1, max_length=200)
+    session_id: str = Field(..., min_length=1, max_length=200)
+    query: str = Field(..., min_length=1, max_length=4000)
+
+
+def require_matching_user(auth_data, requested_user_id: str) -> None:
+    authenticated_user_id = None
+    if auth_data and auth_data.decoded:
+        authenticated_user_id = auth_data.decoded.get("sub")
+    if not authenticated_user_id or authenticated_user_id != requested_user_id:
+        raise HTTPException(status_code=403, detail="You can only access your own chat sessions.")
+
+
+def public_sources(documents: list) -> list:
+    return [
+        {
+            "id": document.get("id"),
+            "source": document.get("source"),
+            "chapter": document.get("chapter"),
+            "verse": document.get("verse"),
+            "score": document.get("score"),
+        }
+        for document in documents
+    ]
+
+
+@router.post("/query")
+async def process_query(req: ChatQueryReq, auth_data=Depends(clerk_auth)):
+    """Run one conversational RAG turn with reusable, session-scoped context."""
+    require_matching_user(auth_data, req.user_id)
+
     try:
-        # save the message
-        await save_chat(req.user_id, req.session_id, "User", req.query)
-        
-        # 1. Retrieve context using Vector Search
-        context = await get_context_for_rag(req.query)
-        
-        # 2. Get history (optional, can be passed to model)
-        history = await get_chat_history(req.user_id, req.session_id)
-        
-        # 3. Call the LLM with context
-        bot_response = await get_chat_response(req.query, context, history)
-        
-        # 4. save the response
-        await save_chat(req.user_id, req.session_id, "Assistant", bot_response)
-        
+        session = await get_chat_session(req.user_id, req.session_id)
+        history = session.get("messages", [])
+        cached_documents = session.get("retrieved_documents", [])
+
+        retrieval_performed = await should_retrieve_more_context(
+            req.query,
+            cached_documents,
+            history,
+        )
+        new_documents = []
+        active_documents = cached_documents
+        if retrieval_performed:
+            new_documents = await retrieve_context_documents(req.query)
+            active_documents = merge_context_documents(cached_documents, new_documents)
+
+        await save_chat(
+            req.user_id,
+            req.session_id,
+            "User",
+            req.query,
+            title=req.query,
+        )
+        if retrieval_performed:
+            await save_retrieved_documents(req.user_id, req.session_id, active_documents)
+
+        context = format_context_documents(active_documents)
+        bot_response, model_used = await get_chat_response(req.query, context, history)
+        referenced_ids = [document["id"] for document in active_documents if document.get("id")]
+        await save_chat(
+            req.user_id,
+            req.session_id,
+            "Assistant",
+            bot_response,
+            referenced_shlokas=referenced_ids,
+        )
+
         return {
             "response": bot_response,
-            "context_used": bool(context)
+            "context_used": bool(active_documents),
+            "retrieval_performed": retrieval_performed,
+            "retrieved_count": len(new_documents),
+            "model_used": model_used,
+            "sources": public_sources(active_documents),
         }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"There was some server error : {str(e)}")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        print(f"RAG query failed: {exc}")
+        raise HTTPException(
+            status_code=500,
+            detail="The scripture assistant could not complete this request. Please try again.",
+        ) from exc
 
-# function to get the chat history
-@router.get("/history/{session_id}", dependencies=[Depends(clerk_auth)])
-async def chat_history(session_id : str, user_id : str):
+
+@router.get("/history/{session_id}")
+async def chat_history(
+    session_id: str,
+    user_id: str,
+    auth_data=Depends(clerk_auth),
+):
+    require_matching_user(auth_data, user_id)
     return await get_chat_history(user_id, session_id)
 
-# function to list all the user's sessions
-@router.get("/sessions", dependencies=[Depends(clerk_auth)])
-async def get_user_sessions(user_id : str):
+
+@router.get("/sessions")
+async def get_user_sessions(user_id: str, auth_data=Depends(clerk_auth)):
+    require_matching_user(auth_data, user_id)
     return await list_user_sessions(user_id)
-    

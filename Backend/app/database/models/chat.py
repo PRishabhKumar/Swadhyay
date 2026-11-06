@@ -12,3 +12,4 @@ class ChatHistory(BaseModel):
     user_id : str
     session_id : str
     messages : List[ChatMessage] = Field(default_factory=list)
+    retrieved_documents : List[dict] = Field(default_factory=list)
