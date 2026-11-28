@@ -13,37 +13,6 @@ function LandingPage() {
       <div className="bg-glow"></div>
       <div className="bg-glow-2"></div>
 
-      {/* Header / Nav */}
-      <header>
-        <div className="logo-container">
-          <SwastikIcon size={28} />
-          <span>Swadhyay</span>
-        </div>
-        <div className="auth-controls">
-          <SignedOut>
-            <Link to="/sign-in">
-              <button
-                className="secondary-btn"
-                style={{ padding: "0.5rem 1rem", fontSize: "0.9rem" }}
-              >
-                Sign In
-              </button>
-            </Link>
-            <Link to="/sign-up">
-              <button
-                className="primary-btn"
-                style={{ padding: "0.5rem 1rem", fontSize: "0.9rem" }}
-              >
-                Get Started
-              </button>
-            </Link>
-          </SignedOut>
-          <SignedIn>
-            <UserButton afterSignOutUrl="/" />
-          </SignedIn>
-        </div>
-      </header>
-
       {/* Hero Section */}
       <section className="hero-section">
         <div className="hero-badge">

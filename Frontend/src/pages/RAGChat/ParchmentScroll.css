@@ -1,0 +1,774 @@
+/* ==========================================================================
+   Parchment Ancient Scroll Component
+   Two-Sided Unfolding and Folding Animation
+   ========================================================================== */
+
+.parchment-scroll-container {
+  width: 100%;
+  max-width: 880px;
+  margin: 12px 0 28px;
+  position: relative;
+  perspective: 1200px;
+}
+
+/* Assembly: Left Spindle + Center Sheet + Right Spindle */
+.parchment-assembly {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  position: relative;
+  width: 100%;
+  filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.65)) drop-shadow(0 2px 10px rgba(0, 0, 0, 0.4));
+}
+
+/* ==========================================================================
+   Two-Sided Unfolding (Expanding) & Folding (Collapsing) Keyframes
+   ========================================================================== */
+
+.scroll-expanding .parchment-sheet {
+  animation: unrollFromCenter 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.scroll-collapsing .parchment-sheet {
+  animation: rollUpToCenter 0.52s cubic-bezier(0.7, 0, 0.84, 0) forwards;
+}
+
+@keyframes unrollFromCenter {
+  0% {
+    max-width: 0px;
+    opacity: 0.2;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    max-width: 100%;
+    opacity: 1;
+  }
+}
+
+@keyframes rollUpToCenter {
+  0% {
+    max-width: 100%;
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    max-width: 0px;
+    opacity: 0.2;
+  }
+}
+
+/* Spindle Rolling Keyframes (Outwards on open, Inwards on close) */
+.scroll-expanding .spindle-left {
+  animation: spindleRollOutLeft 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.scroll-expanding .spindle-right {
+  animation: spindleRollOutRight 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.scroll-collapsing .spindle-left {
+  animation: spindleRollInLeft 0.52s cubic-bezier(0.7, 0, 0.84, 0) forwards;
+}
+
+.scroll-collapsing .spindle-right {
+  animation: spindleRollInRight 0.52s cubic-bezier(0.7, 0, 0.84, 0) forwards;
+}
+
+@keyframes spindleRollOutLeft {
+  0% {
+    transform: rotateY(0deg) scale(0.96);
+    filter: drop-shadow(6px 2px 12px rgba(0, 0, 0, 0.7));
+  }
+  50% {
+    transform: rotateY(-180deg) scale(1.02);
+    filter: drop-shadow(4px 4px 14px rgba(0, 0, 0, 0.8));
+  }
+  100% {
+    transform: rotateY(-360deg) scale(1);
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5));
+  }
+}
+
+@keyframes spindleRollOutRight {
+  0% {
+    transform: rotateY(0deg) scale(0.96);
+    filter: drop-shadow(-6px 2px 12px rgba(0, 0, 0, 0.7));
+  }
+  50% {
+    transform: rotateY(180deg) scale(1.02);
+    filter: drop-shadow(-4px 4px 14px rgba(0, 0, 0, 0.8));
+  }
+  100% {
+    transform: rotateY(360deg) scale(1);
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5));
+  }
+}
+
+@keyframes spindleRollInLeft {
+  0% {
+    transform: rotateY(-360deg) scale(1);
+  }
+  100% {
+    transform: rotateY(0deg) scale(0.96);
+    filter: drop-shadow(6px 2px 12px rgba(0, 0, 0, 0.7));
+  }
+}
+
+@keyframes spindleRollInRight {
+  0% {
+    transform: rotateY(360deg) scale(1);
+  }
+  100% {
+    transform: rotateY(0deg) scale(0.96);
+    filter: drop-shadow(-6px 2px 12px rgba(0, 0, 0, 0.7));
+  }
+}
+
+/* ==========================================================================
+   Wooden Spindle Rods (Left & Right)
+   ========================================================================== */
+
+.scroll-wooden-spindle {
+  flex: 0 0 34px;
+  width: 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  z-index: 6;
+  user-select: none;
+  transform-style: preserve-3d;
+}
+
+.spindle-left {
+  margin-right: -4px;
+}
+
+.spindle-right {
+  margin-left: -4px;
+}
+
+.spindle-finial {
+  width: 32px;
+  height: 60px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5));
+}
+
+.finial-top {
+  margin-bottom: -4px;
+}
+
+.finial-bottom {
+  margin-top: -4px;
+}
+
+.spindle-roller-core {
+  flex: 1;
+  width: 22px;
+  background: linear-gradient(
+    to right,
+    #2c1103 0%,
+    #5a2b10 25%,
+    #8d4b24 50%,
+    #4e210a 75%,
+    #220d02 100%
+  );
+  border-radius: 2px;
+  position: relative;
+  box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.8), 2px 0 6px rgba(0, 0, 0, 0.4);
+}
+
+.spindle-rolled-paper {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 2px;
+  right: 2px;
+  background: repeating-linear-gradient(
+    to bottom,
+    #c4a370,
+    #c4a370 2px,
+    #b28e5a 3px,
+    #d8b882 5px
+  );
+  border-radius: 2px;
+  box-shadow: inset 0 0 4px rgba(60, 30, 10, 0.6);
+  opacity: 0.85;
+}
+
+/* ==========================================================================
+   Center Parchment Sheet
+   ========================================================================== */
+
+.parchment-sheet {
+  flex: 1 1 auto;
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(255, 245, 220, 0.55) 0%, transparent 70%),
+    linear-gradient(to right, #b48a4e 0%, #d8b882 4%, #ecd4aa 10%, #ecd4aa 90%, #d8b882 96%, #b48a4e 100%);
+  border-left: 1px solid rgba(80, 40, 10, 0.4);
+  border-right: 1px solid rgba(80, 40, 10, 0.4);
+  box-shadow:
+    inset 0 0 35px rgba(110, 55, 15, 0.35),
+    inset 0 10px 20px rgba(80, 40, 10, 0.25),
+    inset 0 -10px 20px rgba(80, 40, 10, 0.25);
+  display: flex;
+  flex-direction: column;
+  z-index: 2;
+}
+
+/* Paper curl shadows at edges where paper feeds off the wooden rollers */
+.parchment-curl-shadow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 16px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.curl-left {
+  left: 0;
+  background: linear-gradient(to right, rgba(40, 18, 4, 0.5) 0%, transparent 100%);
+}
+
+.curl-right {
+  right: 0;
+  background: linear-gradient(to left, rgba(40, 18, 4, 0.5) 0%, transparent 100%);
+}
+
+/* Deckled Torn Edges (Top & Bottom) */
+.parchment-deckle-top,
+.parchment-deckle-bottom {
+  height: 14px;
+  width: 100%;
+  flex-shrink: 0;
+  position: relative;
+  background-repeat: repeat-x;
+  background-size: 28px 14px;
+  opacity: 0.95;
+}
+
+.parchment-deckle-top {
+  background-image: radial-gradient(circle at 14px 14px, #ecd4aa 13px, transparent 14px);
+  filter: drop-shadow(0 2px 2px rgba(80, 40, 10, 0.25));
+}
+
+.parchment-deckle-bottom {
+  background-image: radial-gradient(circle at 14px 0px, #ecd4aa 13px, transparent 14px);
+  filter: drop-shadow(0 -2px 2px rgba(80, 40, 10, 0.25));
+}
+
+/* Content Wrapper Centering content while sheet expands */
+.parchment-content-wrapper {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Inner Content Area */
+.parchment-inner {
+  width: 100%;
+  min-width: min(720px, 85vw);
+  flex-shrink: 0;
+  padding: 10px 32px 18px;
+  color: #241206;
+  font-family: var(--font-primary, "Inter", sans-serif);
+}
+
+/* Header */
+.parchment-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+}
+
+.parchment-sacred-seal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sacred-seal-symbol {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, #b83d18 0%, #681705 100%);
+  color: #ffdda1;
+  font-size: 1.3rem;
+  font-weight: 700;
+  border: 2px solid #df9c38;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), inset 0 0 6px rgba(255, 215, 0, 0.4);
+}
+
+.sacred-seal-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.sacred-seal-title {
+  font-family: var(--font-heading, "Cinzel", serif);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #4e210a;
+  letter-spacing: 1.4px;
+}
+
+.sacred-seal-subtitle {
+  font-size: 0.72rem;
+  color: #7b441e;
+  font-weight: 500;
+  letter-spacing: 0.4px;
+}
+
+/* Roll-Up Close Button */
+.scroll-close-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 20px;
+  background: rgba(100, 45, 15, 0.1);
+  border: 1px solid rgba(120, 55, 18, 0.35);
+  color: #4a1f08;
+  font-family: var(--font-heading, "Cinzel", serif);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.scroll-close-button:hover {
+  background: rgba(120, 50, 15, 0.22);
+  border-color: #6a2a09;
+  transform: translateY(-1px);
+}
+
+/* Sacred Dividers */
+.parchment-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 10px 0 16px;
+}
+
+.divider-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, transparent, rgba(120, 55, 18, 0.45), transparent);
+}
+
+.divider-emblem {
+  font-family: var(--font-heading, "Cinzel", serif);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #723412;
+  letter-spacing: 1.5px;
+}
+
+/* Response Body Text on Parchment */
+.parchment-body-text {
+  font-size: 1.02rem;
+  line-height: 1.78;
+  color: #1f0f04;
+  margin-bottom: 22px;
+}
+
+.parchment-body-text p {
+  margin: 0 0 14px;
+  text-shadow: 0 0.5px 0.5px rgba(255, 255, 255, 0.4);
+}
+
+.parchment-body-text p:last-child {
+  margin-bottom: 0;
+}
+
+/* Formatted Markdown Content Styles */
+.parchment-markdown-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.parchment-h1,
+.parchment-h2,
+.parchment-h3,
+.parchment-h4 {
+  font-family: var(--font-heading, "Cinzel", serif);
+  letter-spacing: 0.5px;
+  line-height: 1.35;
+}
+
+.parchment-h1 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #3b1604;
+  margin: 20px 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(139, 69, 19, 0.28);
+}
+
+.parchment-h2 {
+  font-size: 1.14rem;
+  font-weight: 700;
+  color: #4a1d07;
+  margin: 18px 0 8px;
+}
+
+.parchment-h3 {
+  font-size: 1.04rem;
+  font-weight: 600;
+  color: #55240c;
+  margin: 14px 0 6px;
+}
+
+.parchment-h4 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #632d10;
+  margin: 12px 0 4px;
+}
+
+.parchment-body-text strong {
+  font-weight: 700;
+  color: #2b1103;
+  text-shadow: 0 0.5px 0 rgba(255, 230, 180, 0.5);
+}
+
+.parchment-body-text em {
+  font-style: italic;
+  color: #240e02;
+}
+
+.parchment-blockquote {
+  margin: 14px 0;
+  padding: 10px 18px;
+  border-left: 3px solid #b87333;
+  background: rgba(139, 69, 19, 0.07);
+  border-radius: 0 8px 8px 0;
+  color: #2e1305;
+  font-style: italic;
+}
+
+.parchment-blockquote p {
+  margin: 0 0 6px;
+}
+
+.parchment-blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.parchment-list {
+  margin: 8px 0 16px 24px;
+  padding: 0;
+}
+
+.parchment-list li {
+  margin-bottom: 6px;
+  line-height: 1.68;
+}
+
+.parchment-ul {
+  list-style-type: disc;
+}
+
+.parchment-ol {
+  list-style-type: decimal;
+}
+
+.parchment-inline-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.88em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(80, 35, 10, 0.09);
+  border: 1px solid rgba(120, 55, 15, 0.22);
+  color: #431704;
+}
+
+.parchment-link {
+  color: #8b3208;
+  text-decoration: underline;
+  font-weight: 600;
+  transition: color 0.15s ease;
+}
+
+.parchment-link:hover {
+  color: #c95116;
+}
+
+.parchment-hr {
+  border: 0;
+  height: 1px;
+  background: linear-gradient(to right, transparent, rgba(120, 55, 18, 0.35), transparent);
+  margin: 18px 0;
+}
+
+/* Referenced Shlokas / Sources */
+.parchment-sources-section {
+  margin-top: 18px;
+  padding: 14px 18px;
+  background: rgba(120, 60, 18, 0.08);
+  border: 1px solid rgba(130, 65, 20, 0.28);
+  border-radius: 10px;
+}
+
+.parchment-sources-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-heading, "Cinzel", serif);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #55240b;
+  letter-spacing: 0.6px;
+  margin-bottom: 12px;
+  text-transform: uppercase;
+}
+
+.parchment-sources-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.parchment-source-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  background: rgba(255, 250, 238, 0.85);
+  border: 1px solid rgba(139, 69, 19, 0.35);
+  border-radius: 8px;
+  color: #3b1704;
+  text-decoration: none;
+  font-size: 0.82rem;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.parchment-source-card:hover {
+  background: #fff;
+  border-color: #8b300a;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+}
+
+.source-card-badge {
+  font-family: var(--font-heading, "Cinzel", serif);
+  font-weight: 700;
+  font-size: 0.75rem;
+  color: #b83d18;
+}
+
+.source-card-details {
+  display: flex;
+  flex-direction: column;
+}
+
+.source-card-name {
+  font-weight: 600;
+  color: #2e1203;
+}
+
+.source-card-verse {
+  font-size: 0.72rem;
+  color: #693213;
+}
+
+.source-card-icon {
+  color: #c96b1b;
+  margin-left: 4px;
+}
+
+/* Footer & Done Reading Button */
+.parchment-footer {
+  margin-top: 20px;
+}
+
+.parchment-footer-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.parchment-done-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 22px;
+  border-radius: 25px;
+  background: linear-gradient(135deg, #742a0b 0%, #461704 100%);
+  border: 1px solid #bf7d35;
+  color: #ffecd2;
+  font-family: var(--font-heading, "Cinzel", serif);
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 200, 120, 0.4);
+  transition: all 0.25s ease;
+}
+
+.parchment-done-button:hover {
+  background: linear-gradient(135deg, #96350d 0%, #5d1f05 100%);
+  border-color: #e29b47;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4), 0 0 12px rgba(255, 153, 51, 0.3);
+}
+
+/* ==========================================================================
+   Collapsed Scroll State (When roll is rolled up / closed)
+   ========================================================================== */
+
+.collapsed-scroll-wrapper {
+  margin: 10px 0 18px;
+  width: fit-content;
+  max-width: 680px;
+  animation: collapsedFadeIn 0.35s ease forwards;
+}
+
+@keyframes collapsedFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.collapsed-scroll-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(38, 20, 10, 0.8) 0%, rgba(22, 11, 6, 0.9) 100%);
+  border: 1px solid rgba(255, 153, 51, 0.3);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.collapsed-scroll-card:hover {
+  border-color: rgba(255, 153, 51, 0.6);
+  background: linear-gradient(135deg, rgba(50, 26, 14, 0.85) 0%, rgba(30, 15, 8, 0.95) 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.45), 0 0 15px rgba(255, 153, 51, 0.15);
+}
+
+.collapsed-scroll-icon-wrap {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, #7b2c09 0%, #3e1403 100%);
+  border: 1px solid rgba(255, 153, 51, 0.4);
+  color: #ffbe6b;
+}
+
+.collapsed-scroll-seal {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #9f2a08;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: bold;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffd166;
+}
+
+.collapsed-scroll-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.collapsed-scroll-title-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 3px;
+}
+
+.collapsed-scroll-title {
+  font-family: var(--font-heading, "Cinzel", serif);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #ffd8a8;
+  letter-spacing: 0.5px;
+}
+
+.collapsed-scroll-source-count {
+  font-size: 0.72rem;
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: rgba(255, 153, 51, 0.15);
+  color: #ff9933;
+  border: 1px solid rgba(255, 153, 51, 0.25);
+}
+
+.collapsed-scroll-snippet {
+  margin: 0;
+  font-size: 0.8rem;
+  color: rgba(230, 215, 195, 0.7);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.4;
+}
+
+.collapsed-scroll-action {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #ff9933;
+  font-family: var(--font-heading, "Cinzel", serif);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .parchment-inner {
+    padding: 8px 18px 14px;
+  }
+  .scroll-wooden-spindle {
+    flex-basis: 26px;
+    width: 26px;
+  }
+  .spindle-finial {
+    width: 24px;
+    height: 48px;
+  }
+  .parchment-body-text {
+    font-size: 0.95rem;
+  }
+  .sacred-seal-symbol {
+    width: 32px;
+    height: 32px;
+    font-size: 1.1rem;
+  }
+  .sacred-seal-title {
+    font-size: 0.82rem;
+  }
+}

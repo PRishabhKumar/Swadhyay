@@ -1,78 +1,303 @@
+/* ==========================================================================
+   Swadhyay Top Navigation Bar - Premium Spiritual Glassmorphic Theme
+   ========================================================================== */
+
 .home-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1rem 5%;
-  background: rgba(15, 10, 10, 0.6);
-  backdrop-filter: blur(15px);
-  border-bottom: 1px solid rgba(255, 153, 51, 0.1);
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
+  height: 70px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 4.5%;
+  background: rgba(13, 7, 5, 0.82);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border-bottom: 1px solid rgba(255, 170, 51, 0.14);
+  box-shadow: 
+    0 4px 30px rgba(0, 0, 0, 0.5), 
+    inset 0 1px 0 rgba(255, 215, 140, 0.08);
   z-index: 1000;
   transition: all 0.3s ease;
+}
+
+/* ==========================================================================
+   Left Section: Brand Logo & Home Quick-Link
+   ========================================================================== */
+
+.nav-left-group {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
 }
 
 .logo-container-nav {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  font-family: var(--font-heading);
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: var(--saffron-light);
-  letter-spacing: 1px;
   text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.25s ease;
 }
+
+.logo-container-nav:hover {
+  transform: translateY(-1px);
+}
+
+.logo-icon-aura {
+  display: grid;
+  place-items: center;
+  color: var(--saffron-light, #ffb866);
+  filter: drop-shadow(0 0 10px rgba(255, 153, 51, 0.5));
+  transition: filter 0.3s ease;
+}
+
+.logo-container-nav:hover .logo-icon-aura {
+  filter: drop-shadow(0 0 16px rgba(255, 170, 60, 0.8));
+}
+
+.logo-text {
+  font-family: var(--font-heading, "Cinzel", serif);
+  font-size: 1.42rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  background: linear-gradient(135deg, #fff7ed 0%, #ffd199 45%, #ff9933 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 12px rgba(255, 153, 51, 0.25));
+}
+
+.nav-divider {
+  width: 1px;
+  height: 22px;
+  background: linear-gradient(to bottom, transparent, rgba(255, 153, 51, 0.3), transparent);
+}
+
+.nav-pill-link.homeButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.95rem;
+  border-radius: 20px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: rgba(245, 230, 215, 0.78);
+  text-decoration: none;
+  border: 1px solid transparent;
+  background: transparent;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nav-pill-link.homeButton:hover {
+  color: #ffd699;
+  background: rgba(255, 153, 51, 0.08);
+  border-color: rgba(255, 153, 51, 0.22);
+  transform: translateY(-1px);
+}
+
+.nav-pill-link.homeButton.active {
+  color: #ffaa4d;
+  background: rgba(255, 153, 51, 0.14);
+  border-color: rgba(255, 153, 51, 0.35);
+  box-shadow: 0 0 14px rgba(255, 153, 51, 0.2);
+}
+
+/* ==========================================================================
+   Right Section: Navigation Capsule Cluster & Auth Controls
+   ========================================================================== */
 
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 2rem;
+  gap: 1.4rem;
 }
 
-.dashboard-link {
-  color: var(--text-primary);
-  font-weight: 500;
-  text-decoration: none;
-  transition: var(--transition-smooth);
-  font-size: 1rem;
-  position: relative;
-  padding: 0.25rem 0;
+/* Floating Navigation Links Capsule Cluster */
+.nav-links-cluster {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 153, 51, 0.16);
+  box-shadow: 
+    inset 0 1px 3px rgba(0, 0, 0, 0.4),
+    0 2px 10px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(12px);
 }
 
-.nav-chat-link {
+.nav-cluster-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.5rem;
+  padding: 0.45rem 1.15rem;
+  border-radius: 20px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: rgba(240, 225, 210, 0.82);
+  text-decoration: none;
+  border: 1px solid transparent;
+  position: relative;
+  transition: all 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nav-cluster-link:hover {
+  color: #ffd699;
+  background: rgba(255, 153, 51, 0.09);
+  border-color: rgba(255, 153, 51, 0.22);
+  transform: translateY(-1px);
+}
+
+.nav-cluster-link.active {
+  color: #fff6ea;
+  font-weight: 600;
+  background: linear-gradient(135deg, rgba(255, 153, 51, 0.24) 0%, rgba(200, 75, 10, 0.18) 100%);
+  border-color: rgba(255, 153, 51, 0.42);
+  box-shadow: 
+    0 2px 12px rgba(255, 153, 51, 0.25), 
+    inset 0 1px 0 rgba(255, 220, 150, 0.3);
+}
+
+/* Glowing Pulsing Dot on Jigyasa */
+.jigyasa-glow-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff9933;
+  box-shadow: 0 0 8px #ff9933, 0 0 14px rgba(255, 153, 51, 0.8);
+  margin-left: 2px;
+  animation: pulseGlowDot 2s infinite ease-in-out alternate;
+}
+
+@keyframes pulseGlowDot {
+  0% { transform: scale(0.85); opacity: 0.6; }
+  100% { transform: scale(1.3); opacity: 1; }
+}
+
+/* ==========================================================================
+   User Profile & Authentication Buttons
+   ========================================================================== */
+
+.nav-user-wrapper {
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 153, 51, 0.4);
+  box-shadow: 0 0 14px rgba(255, 153, 51, 0.22);
+  transition: all 0.25s ease;
+}
+
+.nav-user-wrapper:hover {
+  border-color: rgba(255, 180, 70, 0.75);
+  box-shadow: 0 0 20px rgba(255, 153, 51, 0.4);
+}
+
+.nav-auth-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.nav-sign-in-btn {
+  color: #f5e6d3;
+  font-weight: 500;
+  font-size: 0.88rem;
+  padding: 0.44rem 1.15rem;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 153, 51, 0.25);
+  background: rgba(255, 255, 255, 0.035);
+  backdrop-filter: blur(8px);
+  text-decoration: none;
+  transition: all 0.22s ease;
+}
+
+.nav-sign-in-btn:hover {
+  background: rgba(255, 153, 51, 0.12);
+  border-color: rgba(255, 153, 51, 0.48);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.nav-get-started-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.46rem 1.35rem;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #ff9933 0%, #ee7408 50%, #c94c00 100%);
+  color: #160802;
+  font-family: var(--font-heading, "Cinzel", serif);
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-decoration: none;
+  border: 1px solid rgba(255, 220, 150, 0.55);
+  box-shadow: 
+    0 4px 16px rgba(255, 153, 51, 0.38), 
+    inset 0 1px 0 rgba(255, 240, 200, 0.6);
+  transition: all 0.25s ease;
+}
+
+.nav-get-started-btn:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 
+    0 6px 22px rgba(255, 153, 51, 0.55), 
+    0 0 14px rgba(255, 180, 80, 0.45);
+  filter: brightness(1.06);
+}
+
+/* ==========================================================================
+   Responsive Adaptations
+   ========================================================================== */
+
+@media (max-width: 768px) {
+  .home-header {
+    padding: 0 3%;
+  }
+
+  .nav-left-group {
+    gap: 0.75rem;
+  }
+
+  .logo-text {
+    font-size: 1.25rem;
+  }
+
+  .header-actions {
+    gap: 0.85rem;
+  }
+
+  .nav-cluster-link {
+    padding: 0.42rem 0.85rem;
+    font-size: 0.84rem;
+  }
 }
 
 @media (max-width: 600px) {
-  .header-actions {
-    gap: 1rem;
-  }
-
-  .nav-chat-link span {
+  .nav-divider {
     display: none;
   }
-}
 
-.dashboard-link:hover {
-  color: var(--saffron-primary);
-}
+  .nav-pill-link.homeButton span,
+  .nav-cluster-link span:not(.jigyasa-glow-dot) {
+    display: none;
+  }
 
-.dashboard-link.active {
-  color: var(--saffron-primary);
-}
+  .nav-cluster-link {
+    padding: 0.42rem 0.65rem;
+  }
 
-.dashboard-link.active::after {
-  content: '';
-  position: absolute;
-  bottom: -4px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: var(--saffron-primary);
-  box-shadow: 0 0 10px rgba(255, 153, 51, 0.4);
+  .nav-sign-in-btn {
+    padding: 0.38rem 0.85rem;
+    font-size: 0.82rem;
+  }
+
+  .nav-get-started-btn {
+    padding: 0.4rem 0.95rem;
+    font-size: 0.78rem;
+  }
 }

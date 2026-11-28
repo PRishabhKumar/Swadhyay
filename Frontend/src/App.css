@@ -8,7 +8,7 @@
   padding-top: 70px; /* Space for the fixed navbar */
 }
 
-header {
+header.home-header {
   position: fixed;
   top: 0;
   width: 100%;
