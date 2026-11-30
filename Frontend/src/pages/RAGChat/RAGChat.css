@@ -122,24 +122,51 @@
 .rag-session-item {
   width: 100%;
   min-width: 0;
+  box-sizing: border-box;
   border: 1px solid transparent;
   border-radius: 10px;
-  padding: 10px 12px;
+  padding: 8px 10px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   color: var(--text-muted, #c2b5a3);
   background: transparent;
   text-align: left;
   cursor: pointer;
   transition: all 0.2s ease;
   font-size: 0.88rem;
+  position: relative;
+  user-select: none;
 }
 
-.rag-session-item span {
+.rag-session-icon {
+  flex-shrink: 0;
+  opacity: 0.7;
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+
+.rag-session-text {
+  flex: 1;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.rag-session-action-group {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.rag-session-item:hover .rag-session-action-group,
+.rag-session-item.active .rag-session-action-group,
+.rag-session-item.editing .rag-session-action-group {
+  opacity: 1;
 }
 
 .rag-session-item:hover,
@@ -147,6 +174,88 @@
   color: var(--text-primary, #f8f0e3);
   border-color: rgba(255, 153, 51, 0.22);
   background: rgba(255, 153, 51, 0.08);
+}
+
+.rag-session-item.active .rag-session-icon {
+  opacity: 1;
+  color: var(--saffron-primary, #ff9933);
+}
+
+.rag-item-action-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted, #a89f91);
+  padding: 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.rag-item-action-btn:hover {
+  color: var(--text-primary, #f8f0e3);
+  background: rgba(255, 153, 51, 0.15);
+  border-color: rgba(255, 153, 51, 0.3);
+}
+
+.rag-item-action-btn.rag-action-delete:hover,
+.rag-item-action-btn.rag-action-delete-confirm:hover {
+  color: #ff6b6b;
+  background: rgba(255, 75, 75, 0.18);
+  border-color: rgba(255, 75, 75, 0.4);
+}
+
+.rag-item-action-btn.rag-action-save:hover {
+  color: #51cf66;
+  background: rgba(81, 207, 102, 0.18);
+  border-color: rgba(81, 207, 102, 0.4);
+}
+
+.rag-session-rename-form {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+}
+
+.rag-session-rename-input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(14, 7, 5, 0.95);
+  border: 1px solid rgba(255, 153, 51, 0.5);
+  border-radius: 6px;
+  color: var(--text-primary, #f8f0e3);
+  padding: 4px 7px;
+  font-size: 0.84rem;
+  outline: none;
+  box-shadow: 0 0 6px rgba(255, 153, 51, 0.2);
+}
+
+.rag-session-rename-input:focus {
+  border-color: var(--saffron-primary, #ff9933);
+  box-shadow: 0 0 10px rgba(255, 153, 51, 0.35);
+}
+
+.rag-session-delete-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-width: 0;
+  gap: 6px;
+}
+
+.rag-delete-label {
+  font-size: 0.8rem;
+  color: #ff7878;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .rag-empty-sessions {

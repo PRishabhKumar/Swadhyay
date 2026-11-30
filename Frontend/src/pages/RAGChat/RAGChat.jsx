@@ -1,14 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useAuth, useUser } from "@clerk/clerk-react";
 import {
   BrainCircuit,
+  Check,
   Database,
   Loader2,
   MessageCircle,
+  Pencil,
   Plus,
   Send,
   Sparkles,
+  Trash2,
+  X,
 } from "lucide-react";
 
 import baseUrl from "../../../env";
@@ -24,6 +28,7 @@ function createSessionId() {
 function RAGChat() {
   const { user, isLoaded } = useUser();
   const { getToken } = useAuth();
+  const location = useLocation();
   const [sessionId, setSessionId] = useState(null);
   const [sessions, setSessions] = useState([]);
   const [messages, setMessages] = useState([]);
@@ -34,7 +39,13 @@ function RAGChat() {
   const [turnMeta, setTurnMeta] = useState(null);
   const messagesEndRef = useRef(null);
 
-  const storageKey = user?.id ? `swadhyay-rag-session-${user.id}` : null;
+  // States for renaming and deleting chats
+  const [editingSessionId, setEditingSessionId] = useState(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [isSavingRename, setIsSavingRename] = useState(false);
+  const [deletingSessionId, setDeletingSessionId] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const renameInputRef = useRef(null);
 
   const authorizedFetch = useCallback(
     async (url, options = {}) => {
@@ -84,35 +95,148 @@ function RAGChat() {
     [authorizedFetch, user?.id]
   );
 
+  // Focus and select rename input when editing starts
   useEffect(() => {
-    if (!isLoaded || !user?.id || !storageKey) return;
-    const activeSessionId = localStorage.getItem(storageKey) || createSessionId();
-    localStorage.setItem(storageKey, activeSessionId);
-    setSessionId(activeSessionId);
-    loadHistory(activeSessionId);
+    if (editingSessionId && renameInputRef.current) {
+      renameInputRef.current.focus();
+      renameInputRef.current.select();
+    }
+  }, [editingSessionId]);
+
+  // Always initialize on the fresh "new chat" screen when opening Jigyasa
+  useEffect(() => {
+    if (!isLoaded || !user?.id) return;
+    try {
+      localStorage.removeItem(`swadhyay-rag-session-${user.id}`);
+    } catch (_) {}
+    const freshSessionId = createSessionId();
+    setSessionId(freshSessionId);
+    setMessages([]);
+    setQuery("");
+    setError("");
+    setTurnMeta(null);
+    setEditingSessionId(null);
+    setDeletingSessionId(null);
     loadSessions();
-  }, [isLoaded, loadHistory, loadSessions, storageKey, user?.id]);
+  }, [isLoaded, loadSessions, user?.id, location.key]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isSending]);
 
   const selectSession = (nextSessionId) => {
-    if (!storageKey || nextSessionId === sessionId || isSending) return;
-    localStorage.setItem(storageKey, nextSessionId);
+    if (nextSessionId === sessionId || isSending) return;
+    setEditingSessionId(null);
+    setDeletingSessionId(null);
     setSessionId(nextSessionId);
     loadHistory(nextSessionId);
   };
 
   const startNewChat = () => {
-    if (!storageKey || isSending) return;
+    if (isSending) return;
     const nextSessionId = createSessionId();
-    localStorage.setItem(storageKey, nextSessionId);
     setSessionId(nextSessionId);
     setMessages([]);
     setQuery("");
     setError("");
     setTurnMeta(null);
+    setEditingSessionId(null);
+    setDeletingSessionId(null);
+  };
+
+  const startRenaming = (session, event) => {
+    event?.stopPropagation();
+    setDeletingSessionId(null);
+    setEditingSessionId(session.session_id);
+    setEditTitle(session.title || "Scripture inquiry");
+  };
+
+  const cancelRenaming = (event) => {
+    event?.stopPropagation();
+    setEditingSessionId(null);
+    setEditTitle("");
+  };
+
+  const handleRenameSubmit = async (event, targetSessionId) => {
+    event?.preventDefault();
+    event?.stopPropagation();
+    const trimmed = editTitle.trim();
+    if (!trimmed || !user?.id || !targetSessionId || isSavingRename) return;
+
+    setIsSavingRename(true);
+    try {
+      const response = await authorizedFetch(
+        `${baseUrl}/chat/sessions/${encodeURIComponent(targetSessionId)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            user_id: user.id,
+            title: trimmed,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.detail || "Failed to rename chat.");
+      }
+
+      setSessions((prev) =>
+        prev.map((s) => (s.session_id === targetSessionId ? { ...s, title: trimmed } : s))
+      );
+      setEditingSessionId(null);
+      setEditTitle("");
+    } catch (err) {
+      console.error("Error renaming chat:", err);
+      setError(err.message || "Could not rename conversation.");
+    } finally {
+      setIsSavingRename(false);
+    }
+  };
+
+  const promptDelete = (targetSessionId, event) => {
+    event?.stopPropagation();
+    setEditingSessionId(null);
+    setDeletingSessionId(targetSessionId);
+  };
+
+  const cancelDelete = (event) => {
+    event?.stopPropagation();
+    setDeletingSessionId(null);
+  };
+
+  const handleDeleteSession = async (targetSessionId, event) => {
+    event?.stopPropagation();
+    if (!user?.id || !targetSessionId || isDeleting) return;
+
+    setIsDeleting(true);
+    try {
+      const response = await authorizedFetch(
+        `${baseUrl}/chat/sessions/${encodeURIComponent(targetSessionId)}?user_id=${encodeURIComponent(user.id)}`,
+        {
+          method: "DELETE",
+        }
+      );
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.detail || "Failed to delete chat.");
+      }
+
+      setSessions((prev) => prev.filter((s) => s.session_id !== targetSessionId));
+      setDeletingSessionId(null);
+
+      // If the deleted session was the currently opened one, reset to new chat screen
+      if (sessionId === targetSessionId) {
+        startNewChat();
+      }
+    } catch (err) {
+      console.error("Error deleting chat:", err);
+      setError(err.message || "Could not delete conversation.");
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const submitQuery = async (event) => {
@@ -213,16 +337,118 @@ function RAGChat() {
           {sessions.length === 0 && (
             <p className="rag-empty-sessions">Your saved conversations will appear here.</p>
           )}
-          {sessions.map((session) => (
-            <button
-              key={session.session_id}
-              className={`rag-session-item ${session.session_id === sessionId ? "active" : ""}`}
-              onClick={() => selectSession(session.session_id)}
-            >
-              <MessageCircle size={16} />
-              <span>{session.title || "Scripture inquiry"}</span>
-            </button>
-          ))}
+          {sessions.map((session) => {
+            const isCurrent = session.session_id === sessionId;
+            const isEditing = editingSessionId === session.session_id;
+            const isConfirmingDelete = deletingSessionId === session.session_id;
+
+            return (
+              <div
+                key={session.session_id}
+                className={`rag-session-item ${isCurrent ? "active" : ""} ${isEditing ? "editing" : ""}`}
+                onClick={() => !isEditing && !isConfirmingDelete && selectSession(session.session_id)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !isEditing && !isConfirmingDelete) {
+                    selectSession(session.session_id);
+                  }
+                }}
+              >
+                {isEditing ? (
+                  <form
+                    className="rag-session-rename-form"
+                    onSubmit={(e) => handleRenameSubmit(e, session.session_id)}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <input
+                      ref={renameInputRef}
+                      type="text"
+                      className="rag-session-rename-input"
+                      value={editTitle}
+                      onChange={(e) => setEditTitle(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") cancelRenaming(e);
+                      }}
+                      maxLength={80}
+                      disabled={isSavingRename}
+                    />
+                    <div className="rag-session-action-group">
+                      <button
+                        type="submit"
+                        className="rag-item-action-btn rag-action-save"
+                        title="Save title"
+                        disabled={isSavingRename || !editTitle.trim()}
+                      >
+                        <Check size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="rag-item-action-btn rag-action-cancel"
+                        title="Cancel"
+                        onClick={cancelRenaming}
+                        disabled={isSavingRename}
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  </form>
+                ) : isConfirmingDelete ? (
+                  <div
+                    className="rag-session-delete-prompt"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <span className="rag-delete-label">Delete inquiry?</span>
+                    <div className="rag-session-action-group">
+                      <button
+                        type="button"
+                        className="rag-item-action-btn rag-action-delete-confirm"
+                        title="Confirm delete"
+                        onClick={(e) => handleDeleteSession(session.session_id, e)}
+                        disabled={isDeleting}
+                      >
+                        <Check size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="rag-item-action-btn rag-action-cancel"
+                        title="Cancel"
+                        onClick={cancelDelete}
+                        disabled={isDeleting}
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <MessageCircle size={16} className="rag-session-icon" />
+                    <span className="rag-session-text" title={session.title || "Scripture inquiry"}>
+                      {session.title || "Scripture inquiry"}
+                    </span>
+                    <div className="rag-session-action-group">
+                      <button
+                        type="button"
+                        className="rag-item-action-btn rag-action-rename"
+                        title="Rename inquiry"
+                        onClick={(e) => startRenaming(session, e)}
+                      >
+                        <Pencil size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        className="rag-item-action-btn rag-action-delete"
+                        title="Delete inquiry"
+                        onClick={(e) => promptDelete(session.session_id, e)}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            );
+          })}
         </div>
 
         <div className="rag-sidebar-note">

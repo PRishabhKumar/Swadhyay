@@ -3,9 +3,11 @@ from pydantic import BaseModel, Field
 
 from app.api.middleware.clerk_auth import clerk_auth
 from app.database.crud.chat_crud import (
+    delete_chat_session,
     get_chat_history,
     get_chat_session,
     list_user_sessions,
+    rename_chat_session,
     save_chat,
     save_retrieved_documents,
 )
@@ -24,6 +26,11 @@ class ChatQueryReq(BaseModel):
     user_id: str = Field(..., min_length=1, max_length=200)
     session_id: str = Field(..., min_length=1, max_length=200)
     query: str = Field(..., min_length=1, max_length=4000)
+
+
+class RenameSessionReq(BaseModel):
+    user_id: str = Field(..., min_length=1, max_length=200)
+    title: str = Field(..., min_length=1, max_length=100)
 
 
 def require_matching_user(auth_data, requested_user_id: str) -> None:
@@ -121,3 +128,33 @@ async def chat_history(
 async def get_user_sessions(user_id: str, auth_data=Depends(clerk_auth)):
     require_matching_user(auth_data, user_id)
     return await list_user_sessions(user_id)
+
+
+@router.delete("/sessions/{session_id}")
+async def delete_session(
+    session_id: str,
+    user_id: str,
+    auth_data=Depends(clerk_auth),
+):
+    require_matching_user(auth_data, user_id)
+    success = await delete_chat_session(user_id, session_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Chat session not found.")
+    return {"message": "Chat session deleted successfully."}
+
+
+@router.patch("/sessions/{session_id}")
+async def rename_session(
+    session_id: str,
+    req: RenameSessionReq,
+    auth_data=Depends(clerk_auth),
+):
+    require_matching_user(auth_data, req.user_id)
+    clean_title = req.title.strip()
+    if not clean_title:
+        raise HTTPException(status_code=400, detail="Title cannot be empty.")
+    success = await rename_chat_session(req.user_id, session_id, clean_title)
+    if not success:
+        raise HTTPException(status_code=404, detail="Chat session not found.")
+    return {"message": "Chat session renamed successfully.", "title": clean_title[:80]}
+

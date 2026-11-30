@@ -74,3 +74,25 @@ async def list_user_sessions(user_id : str):
     ).sort("updated_at", -1)
     return await cursor.to_list(length=50)
 
+
+async def delete_chat_session(user_id: str, session_id: str) -> bool:
+    db = get_db()
+    result = await db["chat_history"].delete_one({"user_id": user_id, "session_id": session_id})
+    return result.deleted_count > 0
+
+
+async def rename_chat_session(user_id: str, session_id: str, new_title: str) -> bool:
+    db = get_db()
+    now = datetime.now(timezone.utc)
+    result = await db["chat_history"].update_one(
+        {"user_id": user_id, "session_id": session_id},
+        {
+            "$set": {
+                "title": new_title[:80],
+                "updated_at": now,
+            }
+        },
+    )
+    return result.matched_count > 0
+
+
