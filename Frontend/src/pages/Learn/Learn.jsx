@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import AnimatedDeleteButton from "../../components/AnimatedDeleteButton/AnimatedDeleteButton";
 import baseUrl from "../../../env";
+import { getSelectedLanguage, getLocalizedShlokaContent } from "../../utils/language";
 import "./styles/LearnStyle.css";
 
 function stripBrackets(text) {
@@ -47,6 +48,8 @@ function Learn() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  const [selectedLang] = useState(getSelectedLanguage);
 
   // Listen (TTS) Modal States
   const [showAudioModal, setShowAudioModal] = useState(false);
@@ -100,15 +103,16 @@ function Learn() {
   const handleTimeUpdate = useCallback(() => {
     const audio = audioRef.current;
     const sk = shlokaRef.current;
-    if (!audio || !audio.duration || !sk?.breakdown?.length) return;
+    const { breakdown: activeList } = getLocalizedShlokaContent(sk, selectedLang);
+    if (!audio || !audio.duration || !activeList?.length) return;
     setCurrentTime(audio.currentTime);
     const percent = audio.currentTime / audio.duration;
     const index = Math.min(
-      Math.floor(percent * sk.breakdown.length),
-      sk.breakdown.length - 1
+      Math.floor(percent * activeList.length),
+      activeList.length - 1
     );
     setActivePartIndex(index);
-  }, []);
+  }, [selectedLang]);
 
   const handleAudioLoaded = useCallback(() => {
     const audio = audioRef.current;
@@ -411,6 +415,12 @@ function Learn() {
     ? assessmentResult.evaluations[selectedWordIndex]
     : null;
 
+  const {
+    breakdown: activeBreakdown,
+    overallMeaning: activeOverallMeaning,
+    verseSubtitle,
+  } = getLocalizedShlokaContent(shloka, selectedLang);
+
   return (
     <>
       <OmBackground />
@@ -420,12 +430,14 @@ function Learn() {
             <Link to="/library" className="back-link">
               <ArrowLeft size={16} /> <span className="back-text">Library</span>
             </Link>
+
             <div className="source-badge-wrapper">
               <span className="source-badge">
                 {shloka.source.replace(/([A-Z])/g, " $1").trim()} - Adhyaya {shloka.chapter}, Verse {shloka.verse}
               </span>
               <div className="badge-glow"></div>
             </div>
+
             {currentUserId && shloka.added_by === currentUserId && (
               <AnimatedDeleteButton
                 isDeleting={isDeleting}
@@ -465,7 +477,7 @@ function Learn() {
                 <div className="verse-content">
                   <h1 className="sanskrit-text">{stripBrackets(shloka.text.sanskrit)}</h1>
                   <div className="verse-divider"></div>
-                  <h2 className="english-text">{shloka.text.english}</h2>
+                  <h2 className="english-text">{verseSubtitle}</h2>
                 </div>
               </div>
 
@@ -672,21 +684,21 @@ function Learn() {
               </section>
             )}
 
-            {shloka.breakdown && shloka.breakdown.length > 0 && (
+            {activeBreakdown && activeBreakdown.length > 0 && (
               <section className="breakdown-section premium-glass">
                 <div className="section-title-wrapper">
                   <h3 className="section-title">Word Breakdown</h3>
                   <div className="title-underline"></div>
                 </div>
                 <div className="breakdown-list">
-                  {shloka.breakdown.map((part, idx) => (
+                  {activeBreakdown.map((part, idx) => (
                     <div
                       key={idx}
                       className={`breakdown-part ${activePartIndex === idx ? "highlight-active" : ""}`}
                     >
                       <div className="part-header">
                         <span className="part-sanskrit">{stripBrackets(part.sanskrit_chunk)}</span>
-                        <span className="part-english">{part.english_chunk}</span>
+                        <span className="part-english">{part.chunk_meaning || part.english_chunk}</span>
                       </div>
                       <div className="word-meanings">
                         {part.word_meanings.map((wm, wIdx) => (
@@ -703,15 +715,15 @@ function Learn() {
               </section>
             )}
 
-            {shloka.overall_meaning && (
+            {activeOverallMeaning && (
               <section className="meaning-section premium-glass stagger-up" style={{ animationDelay: "0.5s" }}>
                 <div className="section-title-wrapper">
                   <h3 className="section-title">Overall Meaning</h3>
                   <div className="title-underline"></div>
                 </div>
                 <p className="overall-meaning-text">
-                  <span className="first-letter">{shloka.overall_meaning.charAt(0)}</span>
-                  {shloka.overall_meaning.slice(1)}
+                  <span className="first-letter">{activeOverallMeaning.charAt(0)}</span>
+                  {activeOverallMeaning.slice(1)}
                 </p>
               </section>
             )}
@@ -809,13 +821,13 @@ function Learn() {
               <Volume2 size={14} className="volume-icon" />
             </div>
 
-            {activePartIndex >= 0 && shloka.breakdown?.[activePartIndex] && (
+            {activePartIndex >= 0 && activeBreakdown?.[activePartIndex] && (
               <div className="modal-active-chunk">
                 <span className="chunk-sanskrit">
-                  {stripBrackets(shloka.breakdown[activePartIndex].sanskrit_chunk)}
+                  {stripBrackets(activeBreakdown[activePartIndex].sanskrit_chunk)}
                 </span>
                 <span className="chunk-english">
-                  {shloka.breakdown[activePartIndex].english_chunk}
+                  {activeBreakdown[activePartIndex].chunk_meaning || activeBreakdown[activePartIndex].english_chunk}
                 </span>
               </div>
             )}

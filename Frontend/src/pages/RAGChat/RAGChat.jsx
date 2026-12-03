@@ -10,12 +10,12 @@ import {
   Pencil,
   Plus,
   Send,
-  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
 
 import baseUrl from "../../../env";
+import DiyaIcon from "../../components/DiyaIcon";
 import VedicBookLoader from "./VedicBookLoader";
 import ParchmentScroll from "./ParchmentScroll";
 import "./RAGChat.css";
@@ -460,7 +460,7 @@ function RAGChat() {
       <main className="rag-chat-shell">
         <div className="rag-chat-header">
           <div className="rag-guide-icon">
-            <Sparkles size={22} />
+            <DiyaIcon size={22} />
           </div>
           <div className="rag-header-titles">
             <span className="rag-eyebrow">Vedic Wisdom Inquiry</span>

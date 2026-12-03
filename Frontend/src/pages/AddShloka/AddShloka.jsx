@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Sparkles, BookOpen, ScrollText, Hash, Send, CheckCircle, XCircle, RotateCcw, Loader } from "lucide-react";
+import { BookOpen, ScrollText, Hash, Send, CheckCircle, XCircle, RotateCcw, Loader } from "lucide-react";
 import { useAuth } from "@clerk/clerk-react";
 import "./styles/addShlokaStyles.css";
 import baseUrl from "../../../env";
@@ -205,7 +205,7 @@ function AddShloka() {
                   className="add-shloka-submit-btn"
                   disabled={!sanskrit.trim()}
                 >
-                  <Sparkles size={18} />
+                  <ScrollText size={18} />
                   Begin AI Pipeline
                   <Send size={16} />
                 </button>
@@ -275,15 +275,15 @@ function AddShloka() {
         {/* Info Footer */}
         <div className="add-shloka-info fade-in delay-2">
           <div className="info-item">
-            <span className="info-icon">✦</span>
+            <CheckCircle size={14} className="info-icon" />
             <span>Gemini AI generates the full English translation</span>
           </div>
           <div className="info-item">
-            <span className="info-icon">✦</span>
+            <CheckCircle size={14} className="info-icon" />
             <span>Word-by-word padapatha breakdown is computed</span>
           </div>
           <div className="info-item">
-            <span className="info-icon">✦</span>
+            <CheckCircle size={14} className="info-icon" />
             <span>3072-dimensional semantic vector embedding is generated for search</span>
           </div>
         </div>

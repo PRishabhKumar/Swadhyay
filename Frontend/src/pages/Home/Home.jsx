@@ -2,18 +2,20 @@ import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useUser, useAuth, UserButton } from "@clerk/clerk-react";
 import { 
-  BookOpen, 
-  Sparkles, 
-  Flame, 
+  BookCheck, 
+  AudioLines, 
   PlayCircle, 
   Library, 
-  Target, 
-  Award, 
+  Gauge, 
+  Crown, 
   ArrowRight 
 } from "lucide-react";
 import SwastikIcon from "../../components/SwastikIcon";
+import DiyaIcon from "../../components/DiyaIcon";
+import LotusIcon from "../../components/LotusIcon";
 import "./Home.css";
 import baseUrl from "../../../env"
+import { getSelectedLanguage, getLocalizedShlokaContent } from "../../utils/language";
 
 const MASTERY_ACCURACY_THRESHOLD = 85;
 
@@ -60,9 +62,10 @@ function Home() {
         if (response.ok) {
           const data = await response.json();
           console.log("Fetched shloka data:", data);
+          const { overallMeaning } = getLocalizedShlokaContent(data, getSelectedLanguage());
           setshlokaOftheDay({
             sanskrit: data.text?.sanskrit || data.sanskrit || data.text,
-            translation: data.overall_meaning || data.meaning,
+            translation: overallMeaning || data.overall_meaning || data.meaning,
             source: `${data.source || "Anonymous"} ${data.chapter}.${data.verse}`,
             id: data.id || data._id
           });
@@ -200,8 +203,8 @@ function Home() {
             <h2>{greeting}, <span className="highlight-text">{user?.firstName || "Seeker"}</span></h2>
             <p>Welcome back to your spiritual journey.</p>
           </div>
-          <div className="streak-badge float-anim">
-            <Flame size={20} className="flame-icon" />
+          <div className="streak-badge">
+            <DiyaIcon size={20} className="flame-icon" />
             <span>{stats.loading ? "--" : `${stats.streak} Day Streak`}</span>
           </div>
         </section>
@@ -210,7 +213,7 @@ function Home() {
         <section className="shloka-of-day fade-in delay-1">
            <div className="shloka-card-inner glass-panel">
               <div className="card-header">
-                <Sparkles size={16} />
+                <LotusIcon size={17} />
                 <span>Shloka of the Day</span>
               </div>
               <h3 className="sanskrit-text">{shlokaOftheDay.sanskrit}</h3>
@@ -231,28 +234,28 @@ function Home() {
         {/* Quick Stats Grid */}
         <section className="stats-grid fade-in delay-2">
            <div className="stat-card glass-panel">
-              <BookOpen size={28} className="stat-icon" />
+              <BookCheck size={28} className="stat-icon" />
               <div className="stat-info">
                  <span className="stat-value">{stats.loading ? "--" : stats.mastered}</span>
                  <span className="stat-label">Shlokas Mastered</span>
               </div>
            </div>
            <div className="stat-card glass-panel">
-              <PlayCircle size={28} className="stat-icon" />
+              <AudioLines size={28} className="stat-icon" />
               <div className="stat-info">
                  <span className="stat-value">{stats.loading ? "--" : stats.practicing}</span>
                  <span className="stat-label">Currently Practicing</span>
               </div>
            </div>
            <div className="stat-card glass-panel">
-              <Target size={28} className="stat-icon" />
+              <Gauge size={28} className="stat-icon" />
               <div className="stat-info">
                  <span className="stat-value">{stats.loading ? "--" : `${stats.accuracy}%`}</span>
                  <span className="stat-label">Accuracy Score</span>
               </div>
            </div>
            <div className="stat-card glass-panel">
-              <Award size={28} className="stat-icon" />
+              <Crown size={28} className="stat-icon" />
               <div className="stat-info">
                  <span className="stat-value">{stats.loading ? "--" : stats.rank}</span>
                  <span className="stat-label">Current Rank</span>

@@ -1,0 +1,336 @@
+@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:wght@400;500;600&family=Noto+Serif+Devanagari:wght@400;500;600;700&family=Noto+Serif+Telugu:wght@400;500;600&family=Noto+Serif+Tamil:wght@400;500;600&family=Tiro+Devanagari+Hindi&display=swap");
+
+/* ==================================================================
+   Swadhyay · 404 — overlay layer for the three.js chamber
+   The 3D scene itself lives in NotFound.jsx; this file styles the
+   canvas wrapper, vignette, curtain fade-in and the typed message.
+   ================================================================== */
+
+.veda404 {
+  --gold: #f5c76b;
+  --saffron: #e8892b;
+  --cream: #ffe9b8;
+  --ink: #0b0a14;
+  --indigo: #17122a;
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--cream);
+  isolation: isolate;
+}
+
+/* ---------------- 3D canvas ---------------- */
+.veda404__canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.veda404__canvas canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* ---------------- atmosphere ---------------- */
+.veda404__vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 55%, rgba(11, 10, 20, 0) 38%, rgba(11, 10, 20, 0.55) 78%, rgba(11, 10, 20, 0.92) 100%),
+    linear-gradient(to bottom, rgba(11, 10, 20, 0.5), rgba(11, 10, 20, 0) 28%);
+}
+
+/* Match fixed navbar and app container to the 404 chamber background, and remove page scroll */
+body.is-404-page {
+  overflow: hidden;
+  height: 100vh;
+  height: 100svh;
+  background: #0b0a14;
+}
+
+body.is-404-page .app-container {
+  box-sizing: border-box;
+  padding-top: 70px;
+  min-height: 100vh;
+  min-height: 100svh;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  background: #0b0a14;
+}
+
+body.is-404-page header.home-header {
+  background: #0b0a14;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 1px solid rgba(245, 199, 107, 0.12);
+  box-shadow: none;
+}
+
+/* black curtain that lifts quickly when the scene starts */
+.veda404__curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: var(--ink);
+  opacity: 1;
+  animation: veda404-curtain 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) 0s forwards;
+}
+
+@keyframes veda404-curtain {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------------- message ---------------- */
+.veda404__copy {
+  position: absolute;
+  z-index: 3;
+  top: clamp(1rem, 4vh, 2.75rem);
+  left: 0;
+  right: 0;
+  padding: 0 clamp(1rem, 5vw, 3rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.7rem, 1.8vh, 1.2rem);
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 1.1s cubic-bezier(0.22, 0.61, 0.36, 1),
+    transform 1.1s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.veda404__copy.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* dark, soft scrim so the gold text keeps AA contrast against the beam */
+.veda404__copy::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  width: min(92vw, 56rem);
+  height: 170%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(11, 10, 20, 0.62) 0%,
+    rgba(11, 10, 20, 0.38) 45%,
+    rgba(11, 10, 20, 0) 72%
+  );
+}
+
+.veda404__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.veda404__eyebrowRule {
+  display: block;
+  width: clamp(1.8rem, 6vw, 3.6rem);
+  height: 1px;
+  background: linear-gradient(to right, rgba(245, 199, 107, 0), rgba(245, 199, 107, 0.8));
+}
+
+.veda404__eyebrowRule:last-child {
+  transform: scaleX(-1);
+}
+
+.veda404__eyebrowText {
+  font-family: "Cinzel", "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(0.72rem, 1.6vw, 0.9rem);
+  font-weight: 500;
+  letter-spacing: 0.32em;
+  color: var(--gold);
+  text-shadow: 0 0 14px rgba(245, 199, 107, 0.45);
+  white-space: nowrap;
+}
+
+.veda404__message {
+  margin: 0;
+  width: 100%;
+  max-width: 48rem;
+  min-height: 2.9em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  font-family: "Cormorant Garamond", "Cinzel", Georgia, serif;
+  font-size: clamp(1.55rem, 3.1vw + 0.7rem, 3.1rem);
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  color: var(--cream);
+  text-shadow:
+    0 0 18px rgba(245, 199, 107, 0.55),
+    0 0 42px rgba(232, 137, 43, 0.35),
+    0 2px 2px rgba(11, 10, 20, 0.7);
+}
+
+/* generous line-height + dedicated faces for each script */
+.veda404__message[lang="hi"],
+.veda404__message[lang="sa"],
+.veda404__message[lang="mr"] {
+  font-family: "Noto Serif Devanagari", "Tiro Devanagari Hindi", "Mangal", serif;
+  font-weight: 500;
+  line-height: 1.7;
+  font-size: clamp(1.4rem, 2.8vw + 0.65rem, 2.8rem);
+}
+
+.veda404__message[lang="te"] {
+  font-family: "Noto Serif Telugu", "Gautami", serif;
+  line-height: 1.75;
+  font-size: clamp(1.35rem, 2.7vw + 0.6rem, 2.7rem);
+}
+
+.veda404__message[lang="ta"] {
+  font-family: "Noto Serif Tamil", "Latha", serif;
+  line-height: 1.75;
+  font-size: clamp(1.35rem, 2.7vw + 0.6rem, 2.7rem);
+}
+
+.veda404__typed {
+  white-space: pre-wrap;
+}
+
+.veda404__caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 0.14em;
+  background: var(--gold);
+  box-shadow: 0 0 10px rgba(245, 199, 107, 0.9);
+  animation: veda404-caret 0.9s steps(1) infinite;
+}
+
+.veda404__caret.is-resting {
+  animation: veda404-caret-rest 1.6s ease-in-out infinite;
+}
+
+@keyframes veda404-caret {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes veda404-caret-rest {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ---------------- language dots ---------------- */
+.veda404__dots {
+  display: flex;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.veda404__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(245, 199, 107, 0.28);
+  transition: transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1),
+    background-color 0.5s ease, box-shadow 0.5s ease;
+}
+
+.veda404__dot.is-active {
+  background: var(--gold);
+  transform: scale(1.5);
+  box-shadow: 0 0 12px rgba(245, 199, 107, 0.85);
+}
+
+/* ---------------- screen-reader only ---------------- */
+.veda404__srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------------- responsive ---------------- */
+@media (max-width: 720px) {
+  .veda404__copy {
+    top: clamp(1.8rem, 6vh, 3.5rem);
+    gap: 0.7rem;
+  }
+
+  .veda404__eyebrowText {
+    letter-spacing: 0.24em;
+  }
+
+  .veda404__message {
+    min-height: 3.2em;
+  }
+
+  .veda404__vignette {
+    background:
+      radial-gradient(ellipse at 50% 60%, rgba(11, 10, 20, 0) 30%, rgba(11, 10, 20, 0.6) 80%, rgba(11, 10, 20, 0.92) 100%),
+      linear-gradient(to bottom, rgba(11, 10, 20, 0.55), rgba(11, 10, 20, 0) 34%);
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .veda404__copy {
+    top: 1rem;
+    gap: 0.4rem;
+  }
+
+  .veda404__message {
+    min-height: 2.2em;
+    font-size: clamp(1.1rem, 2.4vw + 0.4rem, 1.8rem);
+  }
+}
+
+/* ---------------- reduced motion ---------------- */
+@media (prefers-reduced-motion: reduce) {
+  .veda404__curtain {
+    display: none;
+  }
+
+  .veda404__copy {
+    transition: none;
+    transform: none;
+  }
+
+  .veda404__caret,
+  .veda404__caret.is-resting {
+    animation: none;
+    opacity: 1;
+  }
+
+  .veda404__dot {
+    transition: none;
+  }
+}

@@ -1,16 +1,45 @@
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { 
   SignedIn, 
   SignedOut,
   UserButton
 } from "@clerk/clerk-react";
-import { BookOpen, Home, Sparkles } from 'lucide-react';
+import { BookOpen, Home, Globe, ChevronDown, Check } from 'lucide-react';
 import SwastikIcon from "../SwastikIcon";
+import DiyaIcon from "../DiyaIcon";
+import {
+  LANGUAGE_OPTIONS,
+  getSelectedLanguage,
+  setSelectedLanguageAndReload,
+} from '../../utils/language';
 import './Navbar.css';
 
 function Navbar() {
   const location = useLocation();
+  const [selectedLang] = useState(getSelectedLanguage);
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const langDropdownRef = useRef(null);
+
+  const activeLangOption =
+    LANGUAGE_OPTIONS.find((opt) => opt.code === selectedLang) || LANGUAGE_OPTIONS[0];
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (langDropdownRef.current && !langDropdownRef.current.contains(e.target)) {
+        setLangMenuOpen(false);
+      }
+    };
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') setLangMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, []);
 
   return (
     <header className="home-header">
@@ -50,11 +79,67 @@ function Navbar() {
             className={`nav-cluster-link nav-chat-link ${location.pathname === '/ask' ? 'active' : ''}`}
             title="Jigyasa - Scripture Inquiry & Dialogue"
           >
-            <Sparkles size={15} />
+            <DiyaIcon size={16} />
             <span>Jigyāsā</span>
             <span className="jigyasa-glow-dot"></span>
           </Link>
         </nav>
+
+        <div className="nav-lang-dropdown" ref={langDropdownRef}>
+          <button
+            type="button"
+            className={`nav-lang-trigger ${langMenuOpen ? 'is-open' : ''}`}
+            onClick={() => setLangMenuOpen((prev) => !prev)}
+            aria-haspopup="listbox"
+            aria-expanded={langMenuOpen}
+            aria-label="Select translation language"
+          >
+            <Globe size={15} className="nav-lang-globe" />
+            <span>{activeLangOption.nativeLabel}</span>
+            <ChevronDown size={14} className="nav-lang-chevron" />
+          </button>
+
+          {langMenuOpen && (
+            <ul className="nav-lang-menu" role="listbox" aria-label="Available languages">
+              {LANGUAGE_OPTIONS.map((option) => {
+                const isSelected = option.code === selectedLang;
+                return (
+                  <li
+                    key={option.code}
+                    role="option"
+                    aria-selected={isSelected}
+                    aria-disabled={!option.available}
+                    className={`nav-lang-option ${
+                      option.available ? 'is-available' : 'is-disabled'
+                    } ${isSelected ? 'is-selected' : ''}`}
+                    onClick={() => {
+                      if (option.available) {
+                        setSelectedLanguageAndReload(option.code);
+                      }
+                    }}
+                  >
+                    <span className="nav-lang-option-text">
+                      <span className="nav-lang-native">{option.nativeLabel}</span>
+                      {option.nativeLabel !== option.label && (
+                        <span className="nav-lang-en">{option.label}</span>
+                      )}
+                    </span>
+
+                    {option.available && isSelected && (
+                      <Check size={14} className="nav-lang-check" />
+                    )}
+
+                    {!option.available && (
+                      <span className="nav-lang-coming-soon" role="tooltip">
+                        Coming Soon
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
 
         <SignedIn>
           <div className="nav-user-wrapper">

@@ -1,8 +1,9 @@
 import React from "react";
 import { Link, useNavigate} from "react-router-dom";
 import { SignedOut, SignedIn, UserButton } from "@clerk/clerk-react";
-import { BookOpen, Sparkles } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import SwastikIcon from "../../components/SwastikIcon";
+import LotusIcon from "../../components/LotusIcon";
 import "./styles/LandingPage.css";
 
 function LandingPage() {
@@ -15,11 +16,6 @@ function LandingPage() {
 
       {/* Hero Section */}
       <section className="hero-section">
-        <div className="hero-badge">
-          <Sparkles size={16} />
-          <span>Embark on a Spiritual Journey</span>
-        </div>
-
         <h1 className="hero-title">
           Discover the Power
           <br />
@@ -50,45 +46,7 @@ function LandingPage() {
             </button>
           </Link>
         </div>
-      </section>
-
-      {/* Feature Highlights */}
-      <section className="features-section">
-        <div className="features-grid">
-          <div className="feature-card">
-            <div className="icon-wrapper">
-              <BookOpen size={28} />
-            </div>
-            <h3>Authentic Texts</h3>
-            <p>
-              Access carefully curated collections of shlokas directly from
-              original ancient scriptures with accurate translations.
-            </p>
-          </div>
-
-          <div className="feature-card">
-            <div className="icon-wrapper">
-              <SwastikIcon size={28} />
-            </div>
-            <h3>Guided Chanting</h3>
-            <p>
-              Perfect your pronunciation with interactive audio guides and
-              phonetic breakdowns for every single mantra.
-            </p>
-          </div>
-
-          <div className="feature-card">
-            <div className="icon-wrapper">
-              <Sparkles size={28} />
-            </div>
-            <h3>Spiritual Growth</h3>
-            <p>
-              Track your learning progress and build a daily habit of
-              mindfulness through consistent practice.
-            </p>
-          </div>
-        </div>
-      </section>
+      </section>      
     </div>
   );
 }

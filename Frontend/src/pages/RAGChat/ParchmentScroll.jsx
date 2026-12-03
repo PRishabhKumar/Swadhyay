@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, ChevronDown, ChevronUp, Scroll, Sparkles } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronUp, Scroll } from "lucide-react";
 import VedicMarkdown from "../../components/VedicMarkdown/VedicMarkdown";
 import "./ParchmentScroll.css";
 
@@ -199,7 +199,7 @@ export default function ParchmentScroll({
                             </span>
                           )}
                         </div>
-                        <Sparkles size={14} className="source-card-icon" />
+                        <Scroll size={14} className="source-card-icon" />
                       </Link>
                     ))}
                   </div>

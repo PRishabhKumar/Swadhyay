@@ -1,5 +1,6 @@
 from google import genai
 from google.genai import types
+from sarvamai import AsyncSarvamAI
 from typing import List, Optional
 import json
 import os
@@ -17,6 +18,16 @@ if not api_key:
     client = None
 else:
     client = genai.Client(api_key=api_key)
+
+# Configure Sarvam AI Async Client
+sarvam_api_key = os.getenv("SARVAM_API_KEY")
+if not sarvam_api_key:
+    print("Warning: SARVAM_API_KEY not found in .env file")
+    sarvam_client = None
+else:
+    sarvam_client = AsyncSarvamAI(api_subscription_key=sarvam_api_key, timeout=60.0)
+
+sarvam_model_name = "sarvam-105b-conversations"
 
 model_name = "gemma-4-31b-it"
 model_name_31b = "gemma-4-31b-it"
@@ -386,6 +397,125 @@ async def generate_full_shloka_data(sanskrit_text: str) -> Optional[dict]:
             print(f"Sleeping for {delay} seconds before retrying...")
             await asyncio.sleep(delay)
             
+    return None
+
+async def generate_multilingual_shloka_data(sanskrit_text: str, target_language: str = "hindi") -> Optional[dict]:
+    """
+    Calls Sarvam AI (sarvam-105b) asynchronously to generate word-by-word breakdown
+    and overall meaning for a Sanskrit shloka in the specified target language
+    (Hindi, Telugu, Tamil, Marathi, etc.).
+    """
+    if not sarvam_client:
+        print("Warning: Sarvam AI Client is not initialized (missing SARVAM_API_KEY).")
+        return None
+
+    cleaned_text = clean_shloka_text(sanskrit_text)
+
+    language_display_names = {
+        "hindi": "Hindi (हिन्दी)",
+        "telugu": "Telugu (తెలుగు)",
+        "tamil": "Tamil (தமிழ்)",
+        "marathi": "Marathi (मराठी)",
+    }
+    lang_name = language_display_names.get(target_language.lower(), target_language.capitalize())
+
+    system_instruction = f"""
+    You are an expert Sanskrit scholar, teacher, and communicator.
+    Your task is to analyze the provided Sanskrit shloka and return:
+    1. An overall meaning (`overall_meaning`) in {lang_name}.
+    2. A word-by-word grammatical and conceptual breakdown (`breakdown`) in {lang_name}.
+
+    CRITICAL LANGUAGE & TONE GUIDELINES:
+    1. ACCESSIBLE & NATURAL LANGUAGE: Do NOT use overly formal, archaic, or pedantic Sanskritized language. Use natural, everyday, conversational vocabulary in {lang_name} that is effortlessly understandable to common readers and beginners. The primary goal is that ANY user, regardless of their prior spiritual or grammatical knowledge, can easily and clearly understand the shloka's core message.
+    2. NO PATRONIZING OR DUMBED-DOWN DETOURS: Do NOT give trivial or condescending explanations. For example, if a shloka mentions Lord Krishna or Arjuna, do NOT start explaining who Lord Krishna is or who the Pandavas are. Never diverge from the direct meaning and wisdom of the verse.
+    3. CONCISE & IMPACTFUL OVERALL MEANING: Write 2 to 4 crisp, thoughtful sentences in {lang_name} capturing the true essence, practical lesson, and wisdom of the verse.
+    4. DETAILED BREAKDOWN (Padapatha):
+       - Cover the ENTIRE shloka from the first word to the last word—do NOT skip any line, phrase, or half of the verse.
+       - Break the shloka into logical chunks or phrases.
+       - For each chunk:
+         - 'part': sequential integer starting from 1.
+         - 'sanskrit_chunk': original Sanskrit words in Devanagari script.
+         - 'chunk_meaning': meaning of this specific chunk in simple, natural {lang_name}.
+         - 'word_meanings': list of objects with 'word' (Sanskrit word or split Sandhi word) and 'meaning' (simple, direct meaning in {lang_name}).
+       - Ensure that no Sanskrit word is truncated.
+       - If a Sanskrit chunk is a compound (Sandhi), split the compound and explain the individual words inside the word_meanings array.
+    5. RETURN FORMAT: Strictly return valid JSON matching this schema:
+    {{
+      "overall_meaning": "Crisp 2-4 sentences in {lang_name}",
+      "breakdown": [
+        {{
+          "part": 1,
+          "sanskrit_chunk": "Sanskrit words in Devanagari",
+          "chunk_meaning": "Chunk translation in natural {lang_name}",
+          "word_meanings": [
+            {{
+              "word": "Individual Sanskrit word / sandhi split",
+              "meaning": "Meaning in natural {lang_name}"
+            }}
+          ]
+        }}
+      ]
+    }}
+    """
+
+    user_prompt = f"Analyze the following Sanskrit shloka and return the structured breakdown and overall meaning in {lang_name} as strict JSON:\n{cleaned_text}"
+
+    max_retries = 3
+    base_delay = 5
+
+    for attempt in range(1, max_retries + 1):
+        try:
+            print(f"Calling Sarvam AI ({sarvam_model_name}) for {lang_name} data...")
+            response = await sarvam_client.chat.completions(
+                model=sarvam_model_name,
+                messages=[
+                    {"role": "system", "content": system_instruction},
+                    {"role": "user", "content": user_prompt},
+                ],
+                temperature=0.2,
+                max_tokens=3000,
+            )
+
+            raw_text = response.choices[0].message.content if response.choices else None
+            if raw_text:
+                json_str = extract_json_from_text(raw_text)
+                try:
+                    parsed = json.loads(json_str, strict=False)
+                    if (
+                        isinstance(parsed, dict)
+                        and isinstance(parsed.get("overall_meaning"), str)
+                        and parsed["overall_meaning"].strip()
+                        and isinstance(parsed.get("breakdown"), list)
+                        and len(parsed["breakdown"]) > 0
+                    ):
+                        # Ensure part numbers are sequential integers
+                        for idx, item in enumerate(parsed["breakdown"], start=1):
+                            if isinstance(item, dict):
+                                item["part"] = idx
+                        return parsed
+                    print(f"Warning: {sarvam_model_name} returned incomplete JSON fields (keys={list(parsed.keys()) if isinstance(parsed, dict) else type(parsed).__name__}). Attempt {attempt} of {max_retries}.")
+                except json.JSONDecodeError as je:
+                    print(f"Error parsing JSON from {sarvam_model_name} response: {je}")
+            else:
+                finish_reason = response.choices[0].finish_reason if response.choices else "no_choices"
+                print(f"Warning: {sarvam_model_name} returned empty content (finish_reason={finish_reason}) for {lang_name}. Attempt {attempt} of {max_retries}.")
+
+            if attempt < max_retries:
+                await asyncio.sleep(2)
+
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            err_str = str(e)
+            print(f"Error generating {lang_name} data via {sarvam_model_name} (Attempt {attempt}/{max_retries}): {err_str}")
+
+            if attempt == max_retries:
+                return None
+
+            delay = base_delay * (2 ** (attempt - 1))
+            print(f"Retrying in {delay} seconds...")
+            await asyncio.sleep(delay)
+
     return None
 
 async def get_chat_response(
