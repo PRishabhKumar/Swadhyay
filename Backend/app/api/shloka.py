@@ -1,3 +1,4 @@
+import logging
 from fastapi import APIRouter, HTTPException, Depends
 from typing import List, Union
 from app.database.crud.shloka_crud import (
@@ -16,8 +17,30 @@ from app.services.llm_service import get_shloka_breakdown, generate_full_shloka_
 from app.services.vector_service import generate_embedding
 from app.services.vector_service import vector_search
 from app.api.middleware import clerk_auth
+from app.utils.rate_limiter import SlidingWindowRateLimiter
 
 router = APIRouter(prefix="/shloka", tags=["Shlokas"])
+logger = logging.getLogger(__name__)
+enrich_rate_limiter = SlidingWindowRateLimiter(
+    limits=[(5, 60), (20, 86400)],
+    action_name="shloka enrichment",
+)
+
+
+def _get_requesting_user(auth_data) -> str | None:
+    if auth_data and getattr(auth_data, "decoded", None):
+        return auth_data.decoded.get("username") or auth_data.decoded.get("sub")
+    return None
+
+
+def _require_shloka_owner(shloka: dict, auth_data, action: str) -> str:
+    requesting_user = _get_requesting_user(auth_data)
+    if not requesting_user or not shloka.get("added_by") or shloka.get("added_by") != requesting_user:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Unauthorized: Only the creator of this shloka can {action} it.",
+        )
+    return requesting_user
 
 @router.post("/add", response_model=str)
 async def add_shloka(
@@ -86,9 +109,11 @@ async def add_shloka(
             result_id = await create_shloka(shloka_doc)
             return result_id
             
-    except Exception as e:
-        print(f"Error in /add endpoint: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Error in /shloka/add endpoint")
+        raise HTTPException(status_code=500, detail="Failed to add shloka.") from exc
     
 @router.get("/", response_model=List[dict])
 async def list_shlokas(skip : int = 0, limit : int = 20, search : str = None):    
@@ -143,8 +168,21 @@ async def get_shloka(shloka_id: str):
     return shloka
 
 @router.put("/{shloka_id}")
-async def update_existing_shloka(shloka_id: str, shloka: Shloka):
-    success = await update_shloka(shloka_id, shloka.model_dump())
+async def update_existing_shloka(
+    shloka_id: str,
+    shloka: Shloka,
+    auth_data = Depends(clerk_auth),
+):
+    existing_shloka = await get_shloka_by_id(shloka_id)
+    if not existing_shloka:
+        raise HTTPException(status_code=404, detail="Shloka not found")
+
+    _require_shloka_owner(existing_shloka, auth_data, "update")
+
+    update_payload = shloka.model_dump()
+    update_payload["added_by"] = existing_shloka["added_by"]
+
+    success = await update_shloka(shloka_id, update_payload)
     if not success:
         raise HTTPException(status_code=404, detail="Shloka not found or update failed")
     return {"message": "Shloka updated successfully"}
@@ -158,46 +196,54 @@ async def delete_the_shloka(
     shloka = await get_shloka_by_id(shloka_id)
     if not shloka:
         raise HTTPException(status_code=404, detail="Shloka not found")
-        
-    # 2. Extract requesting user's identity from verified Clerk JWT
-    requesting_user = None
-    if auth_data and auth_data.decoded:
-        requesting_user = auth_data.decoded.get("username") or auth_data.decoded.get("sub")
-        
-    # 3. Authorize: Compare requesting user with the DB 'added_by' field
-    if not shloka.get("added_by") or shloka.get("added_by") != requesting_user:
-        raise HTTPException(
-            status_code=403, 
-            detail="Unauthorized: Only the creator of this shloka can delete it."
-        )
-        
-    # 4. Proceed with deletion
+
+    # 2. Authorize: Compare requesting user with the DB 'added_by' field
+    _require_shloka_owner(shloka, auth_data, "delete")
+
+    # 3. Proceed with deletion
     success = await delete_shloka(shloka_id)
     if not success:
         raise HTTPException(status_code=500, detail="Delete failed")
-        
+
     return {"message": "Shloka deleted successfully"}
 
 @router.post("/{shloka_id}/enrich")
-async def enrich_shloka_data(shloka_id: str):
+async def enrich_shloka_data(
+    shloka_id: str,
+    auth_data = Depends(clerk_auth),
+):
     """
     Generates breakdown and embeddings for a shloka and saves it to the DB.
     """
-    shloka = await get_shloka_by_id(shloka_id)
+    shloka = await get_shloka_by_id(shloka_id, include_embedding=True)
     if not shloka:
         raise HTTPException(status_code=404, detail="Shloka not found")
-    
+
+    requesting_user = _require_shloka_owner(shloka, auth_data, "enrich")
+
+    needs_breakdown = not shloka.get("breakdown")
+    needs_embedding = not shloka.get("embedding")
+    if not needs_breakdown and not needs_embedding:
+        return {"message": "Shloka already has breakdown and embedding", "updates": []}
+
+    rate_limit_key = (
+        auth_data.decoded.get("sub")
+        if auth_data and getattr(auth_data, "decoded", None)
+        else None
+    ) or requesting_user
+    await enrich_rate_limiter.check(rate_limit_key)
+
     update_data = {}
-    
+
     # 1. Generate Breakdown if missing
-    if not shloka.get("breakdown"):
+    if needs_breakdown:
         print(f"Generating breakdown for {shloka_id}...")
         breakdown = await get_shloka_breakdown(shloka["text"]["sanskrit"])
         if breakdown:
             update_data["breakdown"] = breakdown
-            
+
     # 2. Generate Embedding if missing
-    if not shloka.get("embedding"):
+    if needs_embedding:
         print(f"Generating embedding for {shloka_id}...")
         combined_text = f"{shloka['text']['sanskrit']} {shloka['text']['english']} {shloka.get('overall_meaning', '')}"
         embedding = await generate_embedding(combined_text)

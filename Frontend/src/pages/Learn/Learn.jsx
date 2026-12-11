@@ -85,10 +85,11 @@ function Learn() {
 
   // Cleanup on unmount
   useEffect(() => {
+    const audio = audioRef.current;
     return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current.src = "";
+      if (audio) {
+        audio.pause();
+        audio.src = "";
       }
       if (timerIntervalRef.current) {
         clearInterval(timerIntervalRef.current);

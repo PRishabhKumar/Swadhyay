@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { Link } from "react-router-dom";
 import { useUser, useAuth } from "@clerk/clerk-react";
 import { 
   Search, 
@@ -14,9 +14,9 @@ import "./styles/BrowseShlokasStyles.css";
 import baseUrl from "../../../env";
 
 function BrowseShlokas() {
-  const navigate = useNavigate();
   const { user } = useUser();
   const { getToken } = useAuth();
+  const offsetRef = useRef(0);
   const currentUserId = user?.id || null;
 
   // Navigation State
@@ -35,7 +35,6 @@ function BrowseShlokas() {
   const [deletingId, setDeletingId] = useState(null);
 
   // Pagination State
-  const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const LIMIT = 20;
 
@@ -78,18 +77,18 @@ function BrowseShlokas() {
   }, []);
 
   // Fetch shlokas with pagination (Dedicated Browsing)
-  const fetchVerses = async (initial = false) => {
+  const fetchVerses = useCallback(async (initial = false) => {
     if (!selectedSource || selectedChapter === null) return;
     
     if (initial) {
       setLoading(true);
-      setOffset(0);
+      offsetRef.current = 0;
       setShlokas([]);
     } else {
       setLoadingMore(true);
     }
 
-    const currentOffset = initial ? 0 : offset + LIMIT;
+    const currentOffset = initial ? 0 : offsetRef.current + LIMIT;
     
     try {
       // Use the new dedicated browse endpoint
@@ -104,7 +103,7 @@ function BrowseShlokas() {
           setShlokas(prev => [...prev, ...data]);
         }
         
-        setOffset(currentOffset);
+        offsetRef.current = currentOffset;
         setHasMore(data.length === LIMIT);
       }
     } catch (error) {
@@ -113,10 +112,10 @@ function BrowseShlokas() {
       setLoading(false);
       setLoadingMore(false);
     }
-  };
+  }, [selectedSource, selectedChapter]);
 
   // Global Search Handler
-  const handleGlobalSearch = async (initial = false) => {
+  const handleGlobalSearch = useCallback(async (initial = false) => {
     if (searchQuery.trim().length < 2) {
       setSearchMode(false);
       setSearchResults([]);
@@ -126,13 +125,13 @@ function BrowseShlokas() {
     setSearchMode(true);
     if (initial) {
       setLoading(true);
-      setOffset(0);
+      offsetRef.current = 0;
       setSearchResults([]);
     } else {
       setLoadingMore(true);
     }
 
-    const currentOffset = initial ? 0 : offset + LIMIT;
+    const currentOffset = initial ? 0 : offsetRef.current + LIMIT;
 
     try {
       const url = `${baseUrl}/shloka/search?query=${encodeURIComponent(searchQuery)}&skip=${currentOffset}&limit=${LIMIT}`;
@@ -144,7 +143,7 @@ function BrowseShlokas() {
         } else {
           setSearchResults(prev => [...prev, ...data]);
         }
-        setOffset(currentOffset);
+        offsetRef.current = currentOffset;
         setHasMore(data.length === LIMIT);
       }
     } catch (error) {
@@ -153,7 +152,7 @@ function BrowseShlokas() {
       setLoading(false);
       setLoadingMore(false);
     }
-  };
+  }, [searchQuery]);
 
   // Debounced search trigger
   useEffect(() => {
@@ -166,14 +165,14 @@ function BrowseShlokas() {
     }, 500);
 
     return () => clearTimeout(timer);
-  }, [searchQuery]);
+  }, [searchQuery, handleGlobalSearch]);
 
   // Trigger fetch when chapter is selected
   useEffect(() => {
     if (selectedSource && selectedChapter !== null) {
       fetchVerses(true);
     }
-  }, [selectedSource, selectedChapter]);
+  }, [selectedSource, selectedChapter, fetchVerses]);
 
   // Navigation Handlers
   const handleSourceClick = (source) => {
@@ -234,7 +233,7 @@ function BrowseShlokas() {
         const err = await response.json().catch(() => ({}));
         alert(err.detail || "Failed to delete shloka.");
       }
-    } catch (err) {
+    } catch {
       alert("Unable to reach the server. Please check your connection.");
     } finally {
       setDeletingId(null);

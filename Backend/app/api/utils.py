@@ -1,8 +1,10 @@
+import logging
 from fastapi import APIRouter, HTTPException
 from app.services.transliteration_service import auto_transliterate
 from app.services.llm_service import get_shloka_breakdown
 
 router = APIRouter(prefix="/utils", tags=["Utilities"])
+logger = logging.getLogger(__name__)
 
 @router.post("/transliterate")
 async def transliterate(data: dict):
@@ -15,8 +17,11 @@ async def transliterate(data: dict):
     try:
         result = auto_transliterate(text, target)
         return {"result": result}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Transliteration failed")
+        raise HTTPException(status_code=500, detail="Transliteration failed.") from exc
     
 # route to get the breakdown of the shloka
 

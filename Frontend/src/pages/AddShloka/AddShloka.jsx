@@ -77,7 +77,7 @@ function AddShloka() {
         setErrorMessage(err.detail || "The pipeline encountered an unexpected error.");
         setStatus("error");
       }
-    } catch (err) {
+    } catch {
       clearInterval(animInterval);
       setErrorMessage("Unable to reach the server. Please check your connection.");
       setStatus("error");

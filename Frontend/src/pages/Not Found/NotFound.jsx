@@ -383,9 +383,9 @@ function coverCanvas() {
   });
   emboss(() => {
     ctx.font = `600 40px ${CINZEL}`;
-    try { ctx.letterSpacing = "10px"; } catch (e) { /* older browsers */ }
+    try { ctx.letterSpacing = "10px"; } catch { /* older browsers */ }
     ctx.fillText("SHLŌKA · SVĀDHYĀYA", mx, 1170);
-    try { ctx.letterSpacing = "0px"; } catch (e) { /* noop */ }
+    try { ctx.letterSpacing = "0px"; } catch { /* noop */ }
   });
 
   /* worn edges */
@@ -632,6 +632,7 @@ function Room() {
 /* ------------------------------------------------------------------ */
 function Leaf({ i, front, back }) {
   const grp = useRef();
+  const meshRef = useRef();
   const geo = useMemo(() => new THREE.PlaneGeometry(LEAF_L, LEAF_H, SEG, 1), []);
   const cfg = useMemo(
     () => ({
@@ -643,10 +644,19 @@ function Leaf({ i, front, back }) {
     }),
     [i]
   );
-  const xs = useMemo(() => new Float32Array(SEG + 1), []);
-  const ys = useMemo(() => new Float32Array(SEG + 1), []);
+  const workRef = useRef(null);
 
   useFrame(({ clock }) => {
+    if (!workRef.current) {
+      workRef.current = {
+        xs: new Float32Array(SEG + 1),
+        ys: new Float32Array(SEG + 1),
+      };
+    }
+    const { xs, ys } = workRef.current;
+    const activeGeo = meshRef.current?.geometry;
+    if (!activeGeo) return;
+
     const t = now(clock);
     const p = clamp01((t - cfg.start) / cfg.dur);
     const th = ease(p) * Math.PI;
@@ -667,15 +677,15 @@ function Leaf({ i, front, back }) {
       xs[k] = x;
       ys[k] = y;
     }
-    const pos = geo.attributes.position;
+    const pos = activeGeo.attributes.position;
     for (let k = 0; k <= SEG; k += 1) {
       pos.setXYZ(k, xs[k], ys[k], -LEAF_H / 2);
       pos.setXYZ(SEG + 1 + k, xs[k], ys[k], LEAF_H / 2);
     }
     pos.needsUpdate = true;
-    geo.computeVertexNormals();
+    activeGeo.computeVertexNormals();
     if (p > 0 && p < 1) {
-      geo.computeBoundingSphere();
+      activeGeo.computeBoundingSphere();
     }
     const { Rh } = stackState(t);
     const yR = C + Rh + 0.004 + (FLIPS - 1 - i) * GAP;   // sits on the right stack as it shrinks
@@ -684,7 +694,7 @@ function Leaf({ i, front, back }) {
 
   return (
     <group ref={grp} position={[0, C + BLOCK_H + 0.004 + (FLIPS - 1 - i) * GAP, 0]}>
-      <mesh geometry={geo} castShadow receiveShadow frustumCulled={false}>
+      <mesh ref={meshRef} geometry={geo} castShadow receiveShadow frustumCulled={false}>
         <meshStandardMaterial map={front} roughness={0.92} side={THREE.FrontSide} shadowSide={THREE.DoubleSide} />
       </mesh>
       <mesh geometry={geo} castShadow receiveShadow frustumCulled={false}>
@@ -929,23 +939,26 @@ function Beam() {
   );
 }
 
+const DUST_COUNT = 130;
+const DUST_SEEDS = (() => {
+  const a = new Float32Array(DUST_COUNT * 4);
+  for (let i = 0; i < DUST_COUNT; i += 1) {
+    a[i * 4] = Math.random();
+    a[i * 4 + 1] = Math.random() * Math.PI * 2;
+    a[i * 4 + 2] = Math.sqrt(Math.random());
+    a[i * 4 + 3] = 0.03 + Math.random() * 0.07;
+  }
+  return a;
+})();
+
 function Dust() {
-  const N = 130;
+  const N = DUST_COUNT;
   const pts = useRef();
   const mat = useRef();
   const gl = useThree((s) => s.gl);
   const dot = useMemo(() => dotTexture(gl), [gl]);
-  const positions = useMemo(() => new Float32Array(N * 3), []);
-  const seeds = useMemo(() => {
-    const a = new Float32Array(N * 4);
-    for (let i = 0; i < N; i += 1) {
-      a[i * 4] = Math.random();
-      a[i * 4 + 1] = Math.random() * Math.PI * 2;
-      a[i * 4 + 2] = Math.sqrt(Math.random());
-      a[i * 4 + 3] = 0.03 + Math.random() * 0.07;
-    }
-    return a;
-  }, []);
+  const positions = useMemo(() => new Float32Array(N * 3), [N]);
+  const seeds = DUST_SEEDS;
 
   useFrame(({ clock }) => {
     const t = now(clock);
@@ -1107,7 +1120,7 @@ export default function SwadhyayNotFound() {
             new Promise((r) => setTimeout(r, 450)),
           ]);
         }
-      } catch (e) {
+      } catch {
         /* fall through with fallback fonts */
       }
       if (alive) setReady(true);

@@ -63,8 +63,6 @@ function WoodenSpindle({ side }) {
 export default function ParchmentScroll({
   response,
   sources = [],
-  turnMeta = null,
-  timestamp,
   defaultOpen = true,
 }) {
   const [isOpen, setIsOpen] = useState(defaultOpen);

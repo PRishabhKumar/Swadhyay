@@ -108,7 +108,9 @@ function RAGChat() {
     if (!isLoaded || !user?.id) return;
     try {
       localStorage.removeItem(`swadhyay-rag-session-${user.id}`);
-    } catch (_) {}
+    } catch {
+      // Ignore storage access errors
+    }
     const freshSessionId = createSessionId();
     setSessionId(freshSessionId);
     setMessages([]);

@@ -4,11 +4,14 @@ from bson import ObjectId, errors
 
 # function to get shlokas (20 using pagination)
 
+PUBLIC_SHLOKA_PROJECTION = {"embedding": 0}
+
+
 async def get_shlokas(skip : int = 0, limit : int = 20, include_breakdown : bool = False):
     db = get_db()
     
     # Define projection based on include_breakdown
-    projection = {}
+    projection = dict(PUBLIC_SHLOKA_PROJECTION)
     if not include_breakdown:
         projection["breakdown"] = 0
         
@@ -27,7 +30,7 @@ async def source_search(name : str = None, skip : int = 0, limit : int = 20):
         return []
     db = get_db()
     query = {"source" : {"$regex" : f"{name}", "$options": "i"}} # Relaxed regex to match anywhere in source name
-    cursor = db["shlokas"].find(query).sort("_id", 1).skip(skip).limit(limit)
+    cursor = db["shlokas"].find(query, dict(PUBLIC_SHLOKA_PROJECTION)).sort("_id", 1).skip(skip).limit(limit)
     shlokas = await cursor.to_list(length=limit)
     for s in shlokas:
         s["id"] = str(s["_id"])
@@ -39,7 +42,7 @@ async def get_verses_by_chapter(source: str, chapter: int, skip: int = 0, limit:
     db = get_db()
     query = {"source": source, "chapter": chapter}
     # Sort by insertion order (_id: 1) to ensure consistent pagination and sequential reading
-    cursor = db["shlokas"].find(query).sort("_id", 1).skip(skip).limit(limit)
+    cursor = db["shlokas"].find(query, dict(PUBLIC_SHLOKA_PROJECTION)).sort("_id", 1).skip(skip).limit(limit)
     shlokas = await cursor.to_list(length=limit)
     for s in shlokas:
         s["id"] = str(s["_id"])
@@ -50,7 +53,10 @@ async def get_verses_by_chapter(source: str, chapter: int, skip: int = 0, limit:
 
 async def get_random():
     db = get_db()
-    cursor = db["shlokas"].aggregate([{"$sample" : {"size" : 1}}])
+    cursor = db["shlokas"].aggregate([
+        {"$sample" : {"size" : 1}},
+        {"$project": dict(PUBLIC_SHLOKA_PROJECTION)},
+    ])
     shlokas = await cursor.to_list(length=1)
     if shlokas:
         shloka = shlokas[0]
@@ -88,11 +94,12 @@ async def get_shloka_hierarchy():
 
 # function to retrive a shloka by id
 
-async def get_shloka_by_id(id : str):
+async def get_shloka_by_id(id : str, include_embedding: bool = False):
     # here we are fetching the complete details including the breakdown
     db = get_db()
+    projection = None if include_embedding else dict(PUBLIC_SHLOKA_PROJECTION)
     try:
-        shloka = await db["shlokas"].find_one({"_id" : ObjectId(id)})
+        shloka = await db["shlokas"].find_one({"_id" : ObjectId(id)}, projection)
         if shloka:
             shloka["id"] = str(shloka["_id"])
             del shloka["_id"]

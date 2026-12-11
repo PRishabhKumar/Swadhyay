@@ -2,7 +2,9 @@ import os
 import base64
 import subprocess
 import shutil
+import wave
 from pathlib import Path
+from typing import Optional
 
 # Base directories for storing audio files
 BASE_TTS_DIR = Path("uploads/audio/tts")
@@ -87,4 +89,43 @@ def convert_to_wav_bytes(audio_bytes: bytes) -> bytes:
     except Exception as e:
         print(f"In-memory WAV conversion error: {e}")
     return audio_bytes
+
+
+def get_audio_duration_seconds(input_path: str) -> Optional[float]:
+    """
+    Returns audio duration in seconds using ffprobe, or wave header for WAV files.
+    Returns None if duration cannot be determined.
+    """
+    ffprobe_bin = shutil.which("ffprobe")
+    if ffprobe_bin:
+        try:
+            cmd = [
+                ffprobe_bin,
+                "-v", "error",
+                "-show_entries", "format=duration",
+                "-of", "default=noprint_wrappers=1:nokey=1",
+                str(input_path),
+            ]
+            result = subprocess.run(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                text=True,
+                timeout=10,
+            )
+            if result.returncode == 0 and result.stdout.strip():
+                return float(result.stdout.strip())
+        except Exception:
+            pass
+
+    if str(input_path).lower().endswith(".wav"):
+        try:
+            with wave.open(str(input_path), "rb") as wf:
+                rate = wf.getframerate()
+                if rate > 0:
+                    return wf.getnframes() / float(rate)
+        except Exception:
+            pass
+
+    return None
 

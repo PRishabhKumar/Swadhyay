@@ -1,5 +1,5 @@
 import React from "react";
-import { Link, useNavigate} from "react-router-dom";
+import { Link } from "react-router-dom";
 import { SignedOut, SignedIn, UserButton } from "@clerk/clerk-react";
 import { BookOpen } from "lucide-react";
 import SwastikIcon from "../../components/SwastikIcon";
@@ -7,7 +7,6 @@ import LotusIcon from "../../components/LotusIcon";
 import "./styles/LandingPage.css";
 
 function LandingPage() {
-  const navigator = useNavigate()
   return (
     <div className="landing-container">
       {/* Animated Background Elements */}
