@@ -67,4 +67,5 @@ Frontend/ZIP/
 ## Keys
 *.key
 *.pem
-Backend/ssh-key-2026-12-03.key
+Backend/ssh-key-2026-12-12.key
+Backend/ssh-key-2026-12-12.key.pub
