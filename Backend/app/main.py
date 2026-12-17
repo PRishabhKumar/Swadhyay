@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 import os
 
 from fastapi import FastAPI, HTTPException
@@ -8,7 +9,16 @@ from app.api.user_progress import router as progress_router
 from app.api.chat import router as chat_router
 from app.api.voice import router as voice_router
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await connect_to_db()
+    try:
+        yield
+    finally:
+        await close_connection()
+
+
+app = FastAPI(lifespan=lifespan)
 
 DEFAULT_CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174"
 allowed_origins = [
@@ -24,20 +34,6 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
-
-
-# Startup tasks
-async def startup_event():
-    await connect_to_db()
-
-
-# Shutdown tasks
-async def shutdown_event():
-    await close_connection()
-
-
-app.add_event_handler("startup", startup_event)
-app.add_event_handler("shutdown", shutdown_event)
 
 
 @app.get("/health", tags=["Health"])
