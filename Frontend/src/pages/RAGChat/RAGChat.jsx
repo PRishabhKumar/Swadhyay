@@ -37,7 +37,7 @@ function RAGChat() {
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [error, setError] = useState("");
   const [turnMeta, setTurnMeta] = useState(null);
-  const messagesEndRef = useRef(null);
+  const messagesContainerRef = useRef(null);
 
   // States for renaming and deleting chats
   const [editingSessionId, setEditingSessionId] = useState(null);
@@ -123,7 +123,13 @@ function RAGChat() {
   }, [isLoaded, loadSessions, user?.id, location.key]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (messages.length === 0 && !isSending) return;
+    const container = messagesContainerRef.current;
+    if (!container) return;
+    container.scrollTo({
+      top: container.scrollHeight,
+      behavior: "smooth",
+    });
   }, [messages, isSending]);
 
   const selectSession = (nextSessionId) => {
@@ -471,7 +477,7 @@ function RAGChat() {
           </div>
         </div>
 
-        <section className="rag-messages" aria-live="polite">
+        <section className="rag-messages" ref={messagesContainerRef} aria-live="polite">
           {isLoadingHistory ? (
             <div className="rag-loading-history">
               <Loader2 className="rag-spinner" /> Loading conversation…
@@ -544,8 +550,6 @@ function RAGChat() {
               </div>
             </article>
           )}
-
-          <div ref={messagesEndRef}></div>
         </section>
 
         {error && <div className="rag-error">{error}</div>}

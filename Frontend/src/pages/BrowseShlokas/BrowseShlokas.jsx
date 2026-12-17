@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Link } from "react-router-dom";
+import { AnimatePresence, motion as Motion } from "motion/react";
 import { useUser, useAuth } from "@clerk/clerk-react";
 import { 
   Search, 
@@ -298,10 +299,17 @@ function BrowseShlokas() {
             <p>Revealing ancient wisdom...</p>
           </div>
         ) : (
-          <>
+          <AnimatePresence mode="popLayout" initial={false}>
             {/* View 0: Global Search Results */}
             {searchMode && (
-              <div className="verse-list-container">
+              <Motion.div
+                key="view-search"
+                className="verse-list-container"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              >
                 <div className="search-results-header">
                   <span>Found {searchResults.length} relevant verses</span>
                 </div>
@@ -342,12 +350,19 @@ function BrowseShlokas() {
                     <p>No verses found for "{searchQuery}". Try a broader topic.</p>
                   </div>
                 )}
-              </div>
+              </Motion.div>
             )}
 
             {/* View 1: Scriptures */}
             {currentView === 'library' && !searchMode && (
-              <div className="scripture-grid">
+              <Motion.div
+                key="view-library"
+                className="scripture-grid"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              >
                 {hierarchy
                   .filter(item => {
                     const clean = formatSourceName(item.source).toLowerCase();
@@ -368,12 +383,19 @@ function BrowseShlokas() {
                       </span>
                     </div>
                   ))}
-              </div>
+              </Motion.div>
             )}
 
             {/* View 2: Chapters */}
             {currentView === 'chapters' && !searchMode && (
-              <div className="chapter-grid">
+              <Motion.div
+                key={`view-chapters-${selectedSource}`}
+                className="chapter-grid"
+                initial={{ opacity: 0, x: 18 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -14 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              >
                 {getCurrentChapters().map((chapter, idx) => (
                   <div 
                     key={chapter} 
@@ -384,12 +406,19 @@ function BrowseShlokas() {
                     <span className="chapter-label">Adhyaya</span>
                   </div>
                 ))}
-              </div>
+              </Motion.div>
             )}
 
             {/* View 3: Verses */}
             {currentView === 'verses' && !searchMode && (
-              <div className="verse-list-container">
+              <Motion.div
+                key={`view-verses-${selectedSource}-${selectedChapter}`}
+                className="verse-list-container"
+                initial={{ opacity: 0, x: 18 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -14 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              >
                 <div className="verse-list">
                   {shlokas.map((shloka, idx) => (
                     <div key={shloka.id || idx} className={`verse-row fade-in-up stagger-${(idx % 4) + 1}`}>
@@ -431,9 +460,9 @@ function BrowseShlokas() {
                     </button>
                   </div>
                 )}
-              </div>
+              </Motion.div>
             )}
-          </>
+          </AnimatePresence>
         )}
       </main>
     </div>

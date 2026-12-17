@@ -24,9 +24,10 @@
   --border-subtle: rgba(255, 153, 51, 0.15);
 
   /* Utilities */
+  --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
   --shadow-glow: 0 0 20px rgba(255, 153, 51, 0.3);
   --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.5);
-  --transition-smooth: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  --transition-smooth: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 * {
@@ -65,12 +66,32 @@ a {
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(10px) scale(0.992);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0d0705;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 153, 51, 0.28);
+  border-radius: 999px;
+  border: 2px solid #0d0705;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 153, 51, 0.5);
 }
 
 @keyframes pulseGlow {

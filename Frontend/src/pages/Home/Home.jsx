@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useUser, useAuth, UserButton } from "@clerk/clerk-react";
+import { motion as Motion } from "motion/react";
 import { 
   BookCheck, 
   AudioLines, 
   PlayCircle, 
-  Library, 
   Gauge, 
   Crown, 
   ArrowRight 
@@ -13,6 +13,7 @@ import {
 import SwastikIcon from "../../components/SwastikIcon";
 import DiyaIcon from "../../components/DiyaIcon";
 import LotusIcon from "../../components/LotusIcon";
+import ExploreLibraryButton from "../../components/explore-library-button/ExploreLibraryButton";
 import "./Home.css";
 import baseUrl from "../../../env"
 import { getSelectedLanguage, getLocalizedShlokaContent } from "../../utils/language";
@@ -198,7 +199,12 @@ function Home() {
       {/* Main Content Area */}
       <main className="home-main">
         {/* Welcome Section */}
-        <section className="welcome-section fade-in">
+        <Motion.section
+          className="welcome-section"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+        >
           <div className="welcome-text">
             <h2>{greeting}, <span className="highlight-text">{user?.firstName || "Seeker"}</span></h2>
             <p>Welcome back to your spiritual journey.</p>
@@ -207,10 +213,15 @@ function Home() {
             <DiyaIcon size={20} className="flame-icon" />
             <span>{stats.loading ? "--" : `${stats.streak} Day Streak`}</span>
           </div>
-        </section>
+        </Motion.section>
 
         {/* Shloka of the Day - Hero Card */}
-        <section className="shloka-of-day fade-in delay-1">
+        <Motion.section
+          className="shloka-of-day"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
+        >
            <div className="shloka-card-inner glass-panel">
               <div className="card-header">
                 <LotusIcon size={17} />
@@ -229,10 +240,15 @@ function Home() {
                  </Link>
               </div>
            </div>
-        </section>
+        </Motion.section>
 
         {/* Quick Stats Grid */}
-        <section className="stats-grid fade-in delay-2">
+        <Motion.section
+          className="stats-grid"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+        >
            <div className="stat-card glass-panel">
               <BookCheck size={28} className="stat-icon" />
               <div className="stat-info">
@@ -261,20 +277,19 @@ function Home() {
                  <span className="stat-label">Current Rank</span>
               </div>
            </div>
-        </section>
+        </Motion.section>
 
         {/* Action Cards / Modules */}
-        <section className="modules-grid fade-in delay-3">
-            <Link to="/library" className="module-card glass-panel">
-               <div className="module-content">
-                 <div className="module-icon-wrapper">
-                    <Library size={28} />
-                 </div>
-                 <h3>Explore Library</h3>
-                 <p>Browse through ancient scriptures and mantras.</p>
-               </div>
-               <ArrowRight className="action-arrow" size={24} />
-            </Link>
+        <Motion.section
+          className="modules-grid"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
+        >
+            <div className="module-card glass-panel explore-library-module">
+               <ExploreLibraryButton to="/library" />
+               <p>Browse through ancient scriptures and mantras.</p>
+            </div>
 
             <Link to={recentShlokaId ? `/learn/${recentShlokaId}` : (shlokaOftheDay.id !== "default" ? `/learn/${shlokaOftheDay.id}` : "/library")} className="module-card glass-panel">
                <div className="module-content">
@@ -286,7 +301,7 @@ function Home() {
                </div>
                <ArrowRight className="action-arrow" size={24} />
             </Link>
-        </section>
+        </Motion.section>
 
       </main>
     </div>

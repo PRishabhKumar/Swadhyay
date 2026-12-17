@@ -6,7 +6,7 @@
   --glass-border: rgba(255, 255, 255, 0.08);
   --sacred-text: #ffffff;
   --muted-text: #a0aec0;
-  --transition-smooth: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-smooth: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .browse-container {
@@ -55,7 +55,7 @@
   margin-bottom: 6rem;
   width: 100%;
   max-width: 800px;
-  animation: fadeIn 1s ease-out;
+  animation: fadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .main-title {
@@ -253,16 +253,16 @@
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(30px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(12px) scale(0.992); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .fade-in-up {
-  animation: fadeInUp 0.7s ease-out forwards;
+  animation: fadeInUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(25px); }
+  from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
 

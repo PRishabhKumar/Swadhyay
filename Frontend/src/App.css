@@ -6,6 +6,7 @@
   flex-direction: column;
   min-height: 100vh;
   padding-top: 70px; /* Space for the fixed navbar */
+  overflow-x: clip;
 }
 
 header.home-header {

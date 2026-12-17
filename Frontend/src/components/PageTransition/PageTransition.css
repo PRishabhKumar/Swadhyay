@@ -1,0 +1,35 @@
+.route-stage-shell {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: calc(100vh - 70px);
+  overflow-x: clip;
+}
+
+.page-transition-stage {
+  width: 100%;
+  min-height: calc(100vh - 70px);
+  will-change: transform, opacity;
+  transform-origin: center top;
+}
+
+.route-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  z-index: 2000;
+  transform-origin: left center;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 153, 51, 0.25) 0%,
+    #ff9933 45%,
+    #ffd700 85%,
+    #fff3cc 100%
+  );
+  box-shadow:
+    0 0 10px rgba(255, 153, 51, 0.85),
+    0 0 20px rgba(255, 215, 0, 0.45);
+}

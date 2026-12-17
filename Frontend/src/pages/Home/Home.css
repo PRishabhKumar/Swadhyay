@@ -333,6 +333,17 @@
   text-decoration: none;
 }
 
+.explore-library-module {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem;
+}
+
+.explore-library-module p {
+  padding-left: 0.15rem;
+}
+
 .module-icon-wrapper {
   width: 60px;
   height: 60px;
@@ -391,19 +402,19 @@
 /* Animations Utility */
 .fade-in {
   opacity: 0;
-  animation: fadeIn 1s ease-out forwards;
+  animation: fadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .delay-1 {
-  animation-delay: 0.2s;
+  animation-delay: 0.05s;
 }
 
 .delay-2 {
-  animation-delay: 0.4s;
+  animation-delay: 0.1s;
 }
 
 .delay-3 {
-  animation-delay: 0.6s;
+  animation-delay: 0.15s;
 }
 
 .float-anim {

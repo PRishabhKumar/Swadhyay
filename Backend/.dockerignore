@@ -1,0 +1,17 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+.env.*
+uploads/
+scratch/
+scripts/
+*.key
+*.pub
+debug_content.txt
+mongo_connection_test.py
+test_bhashini.py
+test_bhashini2.py

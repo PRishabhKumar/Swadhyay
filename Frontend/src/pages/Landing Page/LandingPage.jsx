@@ -1,12 +1,15 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { SignedOut, SignedIn, UserButton } from "@clerk/clerk-react";
-import { BookOpen } from "lucide-react";
-import SwastikIcon from "../../components/SwastikIcon";
-import LotusIcon from "../../components/LotusIcon";
+import { useAuth } from "@clerk/clerk-react";
+import { motion as Motion } from "motion/react";
+import ExploreLibraryButton from "../../components/explore-library-button/ExploreLibraryButton";
 import "./styles/LandingPage.css";
 
+const heroEase = [0.22, 1, 0.36, 1];
+
 function LandingPage() {
+  const { isLoaded, isSignedIn } = useAuth();
+
   return (
     <div className="landing-container">
       {/* Animated Background Elements */}
@@ -15,37 +18,46 @@ function LandingPage() {
 
       {/* Hero Section */}
       <section className="hero-section">
-        <h1 className="hero-title">
+        <Motion.h1
+          className="hero-title"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.32, ease: heroEase }}
+        >
           Discover the Power
           <br />
           of Ancient Shlokas
-        </h1>
+        </Motion.h1>
 
-        <p className="hero-subtitle">
+        <Motion.p
+          className="hero-subtitle"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.32, delay: 0.06, ease: heroEase }}
+        >
           Immerse yourself in the profound wisdom of eternal mantras. Learn,
           chant, and elevate your consciousness through guided spiritual
           practice.
-        </p>
+        </Motion.p>
 
-        <div className="hero-cta-container">
-          <SignedOut>
-            <Link to="/sign-up">
-              <button className="primary-btn">Begin Your Journey</button>
-            </Link>
-          </SignedOut>
-          <SignedIn>
-            <Link to="/home">
-              <button className="primary-btn">Go to Dashboard</button>
-            </Link>
-          </SignedIn>
-          <Link to="/library">
-            <button className="secondary-btn">
-              <BookOpen size={20} />
-              Explore Library
-            </button>
-          </Link>
-        </div>
-      </section>      
+        <Motion.div
+          className="hero-cta-container"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.12, ease: heroEase }}
+        >
+          <div className="hero-auth-action">
+            {!isLoaded ? (
+              <span className="hero-auth-placeholder" role="status" aria-label="Loading account action" />
+            ) : isSignedIn ? (
+              <Link to="/home" className="primary-btn">Go to Dashboard</Link>
+            ) : (
+              <Link to="/sign-up" className="primary-btn">Begin Your Journey</Link>
+            )}
+          </div>
+          <ExploreLibraryButton to="/library" />
+        </Motion.div>
+      </section>
     </div>
   );
 }
