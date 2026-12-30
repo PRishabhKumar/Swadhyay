@@ -155,7 +155,7 @@ def main():
     if not os.path.exists(OUTPUT_DIR):
         os.makedirs(OUTPUT_DIR)
 
-    for key in list(TARGET_URLS.keys())[-2:]:
+    for key in list(TARGET_URLS.keys())[-4:]:
         try:
             print(f"\n--- Fetching: {key} ---")            
             headers = {

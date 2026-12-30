@@ -223,7 +223,7 @@
 
 .verse-row {
   display: grid;
-  grid-template-columns: 100px 1fr auto;
+  grid-template-columns: 100px minmax(0, 1fr) auto;
   gap: 2rem; /* Added gap between columns */
   align-items: center;
   padding: 1.5rem 2.5rem;
@@ -231,6 +231,7 @@
   border-radius: 16px;
   border: 1px solid var(--glass-border);
   transition: var(--transition-smooth);
+  overflow-wrap: anywhere;
 }
 
 .verse-row:hover {

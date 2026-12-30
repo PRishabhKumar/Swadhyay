@@ -218,6 +218,8 @@
   text-shadow: 0 0 20px rgba(255,183,3,0.4);
   margin-bottom: 14px;
   font-weight: 600;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .verse-divider {
   height: 1px; width: 150px;
@@ -411,15 +413,19 @@
   margin-bottom: 25px;
   padding-bottom: 20px;
   border-bottom: 1px solid rgba(255,255,255,0.05);
+  min-width: 0;
+  max-width: 100%;
 }
-.part-sanskrit { font-size: 2rem; color: var(--saffron-gold); margin-bottom: 5px; font-weight: 500; }
-.part-english  { font-size: 1.2rem; color: var(--text-muted); font-style: italic; }
+.part-sanskrit { font-size: 2rem; color: var(--saffron-gold); margin-bottom: 5px; font-weight: 500; overflow-wrap: anywhere; word-break: break-word; max-width: 100%; }
+.part-english  { font-size: 1.2rem; color: var(--text-muted); font-style: italic; overflow-wrap: anywhere; word-break: break-word; max-width: 100%; }
 
 .word-meanings { display: flex; flex-wrap: wrap; gap: 20px; }
 .word-meaning-card {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  max-width: 100%;
   background: rgba(255,183,3,0.05);
   padding: 12px 20px;
   border-radius: 30px;
@@ -427,9 +433,9 @@
   transition: all 0.3s ease;
 }
 .word-meaning-card:hover { background: rgba(255,183,3,0.1); border-color: rgba(255,183,3,0.3); transform: translateY(-2px); }
-.word        { color: #fff; font-weight: 600; font-size: 1.1rem; }
+.word        { color: #fff; font-weight: 600; font-size: 1.1rem; overflow-wrap: anywhere; word-break: break-word; }
 .meaning-dot { color: var(--saffron-deep); font-size: 1.2rem; }
-.meaning     { color: var(--text-muted); font-size: 1rem; }
+.meaning     { color: var(--text-muted); font-size: 1rem; overflow-wrap: anywhere; word-break: break-word; }
 
 /* ─── Overall Meaning ───────────────────────────────────── */
 .overall-meaning-text { font-size: 1.3rem; line-height: 1.9; color: var(--text-primary); text-align: justify; padding: 0 20px; font-family: 'Georgia', serif; }
@@ -480,6 +486,7 @@
   position: relative;
   width: min(480px, 92vw);
   max-height: calc(100vh - 40px);
+  overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 183, 3, 0.3) transparent;
@@ -863,6 +870,7 @@
   width: 100%;
   max-width: 680px;
   max-height: calc(100vh - 40px);
+  overflow-x: hidden;
   overflow-y: auto;
   position: relative;
   padding: 36px 32px 28px;
@@ -935,6 +943,8 @@
   text-shadow: 0 0 16px rgba(255, 183, 3, 0.35);
   font-weight: 500;
   margin-bottom: 6px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .studio-verse-ref {
@@ -1168,6 +1178,8 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
+  min-width: 0;
+  width: 100%;
   animation: fadeIn 0.4s ease forwards;
 }
 
@@ -1339,6 +1351,8 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .heatmap-header {
@@ -1371,12 +1385,17 @@
 .heatmap-word-pill {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
+  max-width: 100%;
+  min-width: 0;
   padding: 8px 16px;
   border-radius: 12px;
   cursor: pointer;
   font-size: 1.15rem;
   font-weight: 500;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   user-select: none;
@@ -1439,6 +1458,9 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
   animation: wordDetailFadeIn 0.2s ease both;
 }
@@ -1458,6 +1480,9 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
   border-bottom: 1px solid rgba(255, 183, 3, 0.15);
   padding-bottom: 8px;
 }
@@ -1466,6 +1491,10 @@
   font-size: 1.3rem;
   color: var(--saffron-gold);
   font-weight: 600;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .detail-score-badge {
@@ -1473,12 +1502,14 @@
   font-weight: 700;
   padding: 3px 10px;
   border-radius: 999px;
+  flex-shrink: 0;
 }
 
 .word-detail-comparison {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
+  min-width: 0;
 }
 
 .comparison-box {
@@ -1489,6 +1520,8 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .comparison-label {
@@ -1502,12 +1535,16 @@
   font-size: 1.05rem;
   color: #fff;
   font-weight: 500;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .comparison-iast {
   font-size: 0.8rem;
   color: var(--saffron-gold);
   font-style: italic;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .detail-feedback-note {
@@ -1543,6 +1580,8 @@
   color: rgba(255, 255, 255, 0.9);
   line-height: 1.5;
   font-style: italic;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* Legend */
@@ -1875,6 +1914,9 @@
   border-radius: 14px;
   font-size: 1.25rem;
   font-weight: 500;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   display: inline-block;
   user-select: none;

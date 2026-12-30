@@ -170,6 +170,9 @@
   margin-bottom: 1.5rem;
   text-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
   line-height: 1.4;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: 100%;
 }
 
 .translation-text {
@@ -179,6 +182,7 @@
   margin-bottom: 2.5rem;
   font-style: italic;
   line-height: 1.7;
+  overflow-wrap: anywhere;
 }
 
 .card-footer {
