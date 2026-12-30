@@ -753,12 +753,12 @@
     padding: 8px 18px 14px;
   }
   .scroll-wooden-spindle {
-    flex-basis: 26px;
-    width: 26px;
+    flex-basis: 24px;
+    width: 24px;
   }
   .spindle-finial {
-    width: 24px;
-    height: 48px;
+    width: 22px;
+    height: 44px;
   }
   .parchment-body-text {
     font-size: 0.95rem;
@@ -770,5 +770,29 @@
   }
   .sacred-seal-title {
     font-size: 0.82rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .parchment-inner {
+    padding: 6px 12px 12px;
+  }
+  .scroll-wooden-spindle {
+    flex-basis: 14px;
+    width: 14px;
+  }
+  .spindle-finial {
+    width: 14px;
+    height: 32px;
+  }
+  .collapsed-scroll-wrapper {
+    width: 100%;
+  }
+  .collapsed-scroll-card {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  .collapsed-scroll-action {
+    display: none;
   }
 }

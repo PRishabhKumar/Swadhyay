@@ -44,7 +44,17 @@
 .auth-card-wrapper {
   position: relative;
   z-index: 10;
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  justify-content: center;
   animation: fadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (max-width: 480px) {
+  .auth-container {
+    padding: 1.25rem 0.75rem;
+  }
 }
 
 /* Custom styling for Clerk Elements (passed via appearance prop) */

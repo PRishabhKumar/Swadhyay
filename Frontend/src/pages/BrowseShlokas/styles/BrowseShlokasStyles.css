@@ -25,13 +25,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.75rem;
-  margin-bottom: 4rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 3rem;
   font-family: 'Cinzel', serif;
   font-size: 0.8rem;
   color: var(--muted-text);
   letter-spacing: 2px;
   text-transform: uppercase;
+  text-align: center;
 }
 
 .nav-item {
@@ -114,8 +116,8 @@
 /* Premium Scripture Cards */
 .scripture-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 3rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 2.25rem;
   width: 100%;
   max-width: 1200px;
 }
@@ -177,8 +179,8 @@
 /* Chapter Folders */
 .chapter-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 2rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 1.5rem;
   width: 100%;
   max-width: 1000px;
 }
@@ -381,4 +383,85 @@
   display: flex;
   align-items: center;
   gap: 1.5rem;
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .browse-container {
+    padding: 2.5rem 1.25rem 3rem;
+  }
+
+  .search-hero {
+    margin-bottom: 3.5rem;
+  }
+
+  .main-title {
+    letter-spacing: 3px;
+    margin-bottom: 1.5rem;
+  }
+
+  .scripture-grid {
+    gap: 1.5rem;
+  }
+
+  .scripture-card {
+    height: auto;
+    min-height: 220px;
+    padding: 2rem 1.5rem;
+  }
+
+  .verse-row {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    padding: 1.25rem 1.5rem;
+  }
+
+  .verse-row:hover {
+    transform: none;
+  }
+
+  .verse-actions {
+    justify-content: space-between;
+    width: 100%;
+    padding-top: 0.5rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+}
+
+@media (max-width: 480px) {
+  .browse-container {
+    padding: 2rem 1rem 2.5rem;
+  }
+
+  .library-nav {
+    margin-bottom: 2rem;
+    font-size: 0.72rem;
+    letter-spacing: 1.2px;
+  }
+
+  .search-glass {
+    padding: 0.35rem 1rem;
+  }
+
+  .search-glass input {
+    padding: 0.75rem 0.5rem;
+    font-size: 0.95rem;
+  }
+
+  .chapter-grid {
+    grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+    gap: 1rem;
+  }
+
+  .chapter-folder {
+    padding: 1.75rem 1rem;
+  }
+
+  .chapter-number {
+    font-size: 2rem;
+  }
+
+  .verse-row {
+    padding: 1.15rem;
+  }
 }

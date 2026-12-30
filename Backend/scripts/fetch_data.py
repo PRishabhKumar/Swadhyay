@@ -14,7 +14,11 @@ TARGET_URLS = {
     "Mahishasur Mardini Stotram" : "https://sanskritdocuments.org/doc_devii/mahisha.html",
     "Rudrashtakam" : "https://sanskritdocuments.org/doc_shiva/rudra8.html",
     "Suryashtakam" : "https://www.vignanam.org/hindi/suryashtakam.html",
-    "Aaditya Hridayam" : "https://www.vignanam.org/hindi/aditya-hrudayam.html"
+    "Aaditya Hridayam" : "https://www.vignanam.org/hindi/aditya-hrudayam.html",
+    "Shri Suktam": "https://sanskritdocuments.org/doc_veda/s-sukta.html",
+    "Purusha Suktam":"https://sanskritdocuments.org/doc_veda/puruSukta.html",
+    "Hiranya Suktam":"https://sanskritdocuments.org/doc_veda/hiraNyagarbhasUktam.html",
+    "Poumanya Suktam":""
 }
 
 # Destination directory for processed JSONs

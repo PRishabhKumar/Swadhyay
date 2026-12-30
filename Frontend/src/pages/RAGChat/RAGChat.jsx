@@ -6,6 +6,7 @@ import {
   Check,
   Database,
   Loader2,
+  Menu,
   MessageCircle,
   Pencil,
   Plus,
@@ -37,6 +38,7 @@ function RAGChat() {
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [error, setError] = useState("");
   const [turnMeta, setTurnMeta] = useState(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const messagesContainerRef = useRef(null);
 
   // States for renaming and deleting chats
@@ -330,15 +332,40 @@ function RAGChat() {
       <div className="rag-ambient rag-ambient-one"></div>
       <div className="rag-ambient rag-ambient-two"></div>
 
-      <aside className="rag-sidebar">
+      {sidebarOpen && (
+        <div
+          className="rag-sidebar-backdrop"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside className={`rag-sidebar ${sidebarOpen ? "is-open" : ""}`}>
         <div className="rag-sidebar-heading">
           <div>
             <span className="rag-eyebrow">Conversations</span>
             <h2>Your Inquiries</h2>
           </div>
-          <button className="rag-new-chat" onClick={startNewChat} title="New conversation">
-            <Plus size={19} />
-          </button>
+          <div className="rag-sidebar-heading-actions">
+            <button
+              className="rag-new-chat"
+              onClick={() => {
+                startNewChat();
+                setSidebarOpen(false);
+              }}
+              title="New conversation"
+            >
+              <Plus size={19} />
+            </button>
+            <button
+              type="button"
+              className="rag-sidebar-close"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="Close conversations"
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         <div className="rag-session-list">
@@ -354,7 +381,12 @@ function RAGChat() {
               <div
                 key={session.session_id}
                 className={`rag-session-item ${isCurrent ? "active" : ""} ${isEditing ? "editing" : ""}`}
-                onClick={() => !isEditing && !isConfirmingDelete && selectSession(session.session_id)}
+                onClick={() => {
+                  if (!isEditing && !isConfirmingDelete) {
+                    selectSession(session.session_id);
+                    setSidebarOpen(false);
+                  }
+                }}
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => {
@@ -467,6 +499,14 @@ function RAGChat() {
 
       <main className="rag-chat-shell">
         <div className="rag-chat-header">
+          <button
+            type="button"
+            className="rag-sidebar-toggle"
+            onClick={() => setSidebarOpen(true)}
+            aria-label="Open conversations"
+          >
+            <Menu size={20} />
+          </button>
           <div className="rag-guide-icon">
             <DiyaIcon size={22} />
           </div>

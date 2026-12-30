@@ -9,7 +9,6 @@
 .page-transition-stage {
   width: 100%;
   min-height: calc(100vh - 70px);
-  will-change: transform, opacity;
   transform-origin: center top;
 }
 

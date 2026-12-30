@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useUser, useAuth } from "@clerk/clerk-react";
 import {
@@ -69,6 +70,7 @@ function Learn() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [assessmentResult, setAssessmentResult] = useState(null);
   const [assessmentError, setAssessmentError] = useState(null);
+  const [assessmentErrorTitle, setAssessmentErrorTitle] = useState("Microphone Error");
   const [selectedWordIndex, setSelectedWordIndex] = useState(null);
 
   const audioRef = useRef(null);
@@ -82,6 +84,16 @@ function Learn() {
   const audioChunksRef = useRef([]);
   const timerIntervalRef = useRef(null);
   const resultsRef = useRef(null);
+
+  // Lock background scroll while Listen or Speak modal is open
+  useEffect(() => {
+    if (!showAudioModal && !showChantModal) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [showAudioModal, showChantModal]);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -213,9 +225,27 @@ function Learn() {
   // --- Speak (Chanting & Evaluation) Handlers ---
   const handleOpenChantStudio = async () => {
     setAssessmentError(null);
+    setAssessmentErrorTitle("Microphone Error");
     setShowChantModal(true);
     setRecordingSeconds(0);
     setIsAnalyzing(false);
+
+    const token = await getToken().catch(() => null);
+    if (!token) {
+      setAssessmentErrorTitle("Sign In Required");
+      setAssessmentError("Please sign in to record and evaluate your chanting.");
+      setIsRecording(false);
+      return;
+    }
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setAssessmentErrorTitle("Microphone Unavailable");
+      setAssessmentError(
+        "Microphone recording is not supported in this browser or requires a secure (HTTPS) connection."
+      );
+      setIsRecording(false);
+      return;
+    }
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -250,9 +280,20 @@ function Learn() {
       }, 1000);
     } catch (err) {
       console.error("Microphone access error:", err);
-      setAssessmentError(
-        "Microphone access was denied or not found. Please enable microphone permissions in your browser to practice chanting."
-      );
+      setAssessmentErrorTitle("Microphone Error");
+      if (err?.name === "NotFoundError" || err?.name === "DevicesNotFoundError") {
+        setAssessmentError(
+          "No microphone was found on your device. Please connect a microphone and try again."
+        );
+      } else if (err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError") {
+        setAssessmentError(
+          "Microphone permission was denied. Please allow microphone access in your browser settings to practice chanting."
+        );
+      } else {
+        setAssessmentError(
+          "Could not access your microphone. Please check your browser permissions and audio device."
+        );
+      }
       setIsRecording(false);
     }
   };
@@ -304,17 +345,31 @@ function Learn() {
     setAssessmentError(null);
 
     try {
+      const token = await getToken();
+      if (!token) {
+        setAssessmentErrorTitle("Sign In Required");
+        throw new Error("Please sign in to evaluate your pronunciation.");
+      }
+
       const formData = new FormData();
       formData.append("audio", blob, "chanting.webm");
       formData.append("shloka_id", id);
 
       const response = await fetch(`${baseUrl}/voice/assess`, {
         method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`
+        },
         body: formData
       });
 
       if (!response.ok) {
         const errData = await response.json().catch(() => ({}));
+        setAssessmentErrorTitle(
+          response.status === 401 || response.status === 403
+            ? "Authentication Error"
+            : "Evaluation Error"
+        );
         throw new Error(errData.detail || "Pronunciation evaluation failed on server.");
       }
 
@@ -520,7 +575,11 @@ function Learn() {
 
             {/* Vedic Pronunciation Assessment Results HUD */}
             {assessmentResult && (
-              <section className="premium-glass fade-in" style={{ marginTop: "32px", padding: "28px" }} ref={resultsRef}>
+              <section
+                className="premium-glass fade-in"
+                style={{ marginTop: "24px", padding: "28px", scrollMarginTop: "90px" }}
+                ref={resultsRef}
+              >
                 <div className="vedic-assessment-hud">
                   {/* Top Score Panel */}
                   <div className="hud-score-panel">
@@ -733,7 +792,7 @@ function Learn() {
       </div>
 
       {/* Listen Modal */}
-      {showAudioModal && (
+      {showAudioModal && createPortal(
         <div className="audio-modal-overlay" onClick={(e) => e.target === e.currentTarget && handleCloseModal()}>
           <div className="audio-modal-glass">
             <audio
@@ -833,11 +892,12 @@ function Learn() {
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Speak / Chanting Studio Modal */}
-      {showChantModal && (
+      {showChantModal && createPortal(
         <div
           className="speak-modal-overlay"
           onClick={(e) => e.target === e.currentTarget && !isAnalyzing && handleCancelRecording()}
@@ -865,14 +925,14 @@ function Learn() {
               </div>
             </div>
 
-            {/* Error notice if mic failed */}
+            {/* Error notice if mic or evaluation failed */}
             {assessmentError && (
               <div className="speak-error-banner">
                 <div className="error-icon-wrapper">
                   <AlertCircle size={24} />
                 </div>
                 <div>
-                  <h5 className="error-title">Microphone Error</h5>
+                  <h5 className="error-title">{assessmentErrorTitle}</h5>
                   <p className="error-message">{assessmentError}</p>
                 </div>
               </div>
@@ -931,7 +991,8 @@ function Learn() {
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

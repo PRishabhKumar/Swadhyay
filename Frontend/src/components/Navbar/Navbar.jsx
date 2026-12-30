@@ -5,7 +5,7 @@ import {
   UserButton,
   useAuth,
 } from "@clerk/clerk-react";
-import { BookOpen, Home, Globe, ChevronDown, Check } from 'lucide-react';
+import { BookOpen, Home, Globe, ChevronDown, Check, Menu, X } from 'lucide-react';
 import SwastikIcon from "../SwastikIcon";
 import DiyaIcon from "../DiyaIcon";
 import {
@@ -20,6 +20,7 @@ function Navbar() {
   const { isLoaded, isSignedIn } = useAuth();
   const [selectedLang] = useState(getSelectedLanguage);
   const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const langDropdownRef = useRef(null);
 
   const activeLangOption =
@@ -32,7 +33,10 @@ function Navbar() {
       }
     };
     const handleEscape = (e) => {
-      if (e.key === 'Escape') setLangMenuOpen(false);
+      if (e.key === 'Escape') {
+        setLangMenuOpen(false);
+        setMobileMenuOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('keydown', handleEscape);
@@ -41,6 +45,11 @@ function Navbar() {
       document.removeEventListener('keydown', handleEscape);
     };
   }, []);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setLangMenuOpen(false);
+  }, [location.pathname]);
 
   return (
     <header className="home-header">
@@ -187,7 +196,76 @@ function Navbar() {
             </Link>
           </div>
         )}
+
+        <button
+          type="button"
+          className="nav-mobile-toggle"
+          onClick={() => setMobileMenuOpen((prev) => !prev)}
+          aria-expanded={mobileMenuOpen}
+          aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+        >
+          {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+        </button>
       </div>
+
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <Motion.div
+            className="nav-mobile-drawer"
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <nav className="nav-mobile-links" aria-label="Mobile Navigation">
+              <Link
+                to="/home"
+                className={`nav-mobile-link ${location.pathname === '/home' ? 'active' : ''}`}
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <Home size={18} />
+                <span>Home</span>
+              </Link>
+              <Link
+                to="/library"
+                className={`nav-mobile-link ${location.pathname === '/library' ? 'active' : ''}`}
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <BookOpen size={18} />
+                <span>Gyaan Kosha</span>
+              </Link>
+              <Link
+                to="/ask"
+                className={`nav-mobile-link ${location.pathname === '/ask' ? 'active' : ''}`}
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <DiyaIcon size={18} />
+                <span>Jigyāsā</span>
+                <span className="jigyasa-glow-dot"></span>
+              </Link>
+            </nav>
+
+            {isLoaded && !isSignedIn && (
+              <div className="nav-mobile-auth">
+                <Link
+                  to="/sign-in"
+                  className="nav-sign-in-btn nav-mobile-auth-btn"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  Sign In
+                </Link>
+                <Link
+                  to="/sign-up"
+                  className="nav-get-started-btn nav-mobile-auth-btn"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <span>Get Started</span>
+                </Link>
+              </div>
+            )}
+          </Motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }
