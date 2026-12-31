@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.api.middleware.clerk_auth import clerk_auth
+from app.api.middleware.rate_limit import rate_limit_route, require_authenticated_user
 from app.database.crud.chat_crud import (
     delete_chat_session,
     get_chat_history,
@@ -19,7 +20,11 @@ from app.services.vector_service import (
 )
 
 
-router = APIRouter(prefix="/chat", tags=["Chat"])
+router = APIRouter(
+    prefix="/chat",
+    tags=["Chat"],
+    dependencies=[Depends(require_authenticated_user)],
+)
 
 
 class ChatQueryReq(BaseModel):
@@ -54,7 +59,10 @@ def public_sources(documents: list) -> list:
     ]
 
 
-@router.post("/query")
+@router.post(
+    "/query",
+    dependencies=[Depends(rate_limit_route([(10, 60), (100, 86400)], "chat query"))],
+)
 async def process_query(req: ChatQueryReq, auth_data=Depends(clerk_auth)):
     """Run one conversational RAG turn with reusable, session-scoped context."""
     require_matching_user(auth_data, req.user_id)

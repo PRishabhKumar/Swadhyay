@@ -3,7 +3,7 @@ import os
 import uuid
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Depends
-from app.api.middleware import clerk_auth
+from app.api.middleware import clerk_auth, rate_limit_route, require_authenticated_user
 from app.database.crud.shloka_crud import get_shloka_by_id, update_shloka_audio_url
 from app.utils.text_cleaner import clean_for_tts
 from app.services.voice_service import synthesize_bhashini, transcribe_bhashini
@@ -15,9 +15,12 @@ from app.utils.audio_helper import (
     get_audio_duration_seconds,
     BASE_ASR_DIR,
 )
-from app.utils.rate_limiter import SlidingWindowRateLimiter
 
-router = APIRouter(prefix="/voice", tags=["Voice Engine"])
+router = APIRouter(
+    prefix="/voice",
+    tags=["Voice Engine"],
+    dependencies=[Depends(require_authenticated_user)],
+)
 logger = logging.getLogger(__name__)
 
 MAX_AUDIO_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
@@ -40,11 +43,6 @@ ALLOWED_AUDIO_MIME_TYPES = {
     "audio/x-m4a",
     "application/octet-stream",
 }
-
-assess_rate_limiter = SlidingWindowRateLimiter(
-    limits=[(10, 60)],
-    action_name="pronunciation assessment",
-)
 
 
 def _validate_audio_upload(audio: UploadFile) -> str:
@@ -80,7 +78,10 @@ async def _read_upload_limited(audio: UploadFile, max_bytes: int) -> bytes:
         chunks.append(chunk)
     return b"".join(chunks)
 
-@router.get("/listen/{shloka_id}")
+@router.get(
+    "/listen/{shloka_id}",
+    dependencies=[Depends(rate_limit_route([(10, 60), (100, 86400)], "shloka audio synthesis"))],
+)
 async def listen_shloka(shloka_id: str):
     """
     Returns the Cloudinary URL for the shloka audio.
@@ -120,7 +121,10 @@ async def listen_shloka(shloka_id: str):
         logger.exception("TTS or upload failed for shloka %s", shloka_id)
         raise HTTPException(status_code=500, detail="Failed to generate or upload shloka audio.") from exc
 
-@router.post("/assess")
+@router.post(
+    "/assess",
+    dependencies=[Depends(rate_limit_route([(10, 60), (100, 86400)], "pronunciation assessment"))],
+)
 async def assess_pronunciation(
     audio: UploadFile = File(...),
     shloka_id: str = Form(...),
@@ -136,8 +140,6 @@ async def assess_pronunciation(
         user_id = auth_data.decoded.get("sub")
     if not user_id:
         raise HTTPException(status_code=401, detail="Invalid authentication token")
-
-    await assess_rate_limiter.check(user_id)
 
     # 1. Validate file type and read bounded audio bytes
     input_ext = _validate_audio_upload(audio)

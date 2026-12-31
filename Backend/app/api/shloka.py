@@ -16,15 +16,14 @@ from app.database.models.shloka import Shloka, AddShlokaRequest
 from app.services.llm_service import get_shloka_breakdown, generate_full_shloka_data
 from app.services.vector_service import generate_embedding
 from app.services.vector_service import vector_search
-from app.api.middleware import clerk_auth
-from app.utils.rate_limiter import SlidingWindowRateLimiter
+from app.api.middleware import clerk_auth, rate_limit_route, require_authenticated_user
 
-router = APIRouter(prefix="/shloka", tags=["Shlokas"])
-logger = logging.getLogger(__name__)
-enrich_rate_limiter = SlidingWindowRateLimiter(
-    limits=[(5, 60), (20, 86400)],
-    action_name="shloka enrichment",
+router = APIRouter(
+    prefix="/shloka",
+    tags=["Shlokas"],
+    dependencies=[Depends(require_authenticated_user)],
 )
+logger = logging.getLogger(__name__)
 
 
 def _get_requesting_user(auth_data) -> str | None:
@@ -42,7 +41,11 @@ def _require_shloka_owner(shloka: dict, auth_data, action: str) -> str:
         )
     return requesting_user
 
-@router.post("/add", response_model=str)
+@router.post(
+    "/add",
+    response_model=str,
+    dependencies=[Depends(rate_limit_route([(5, 60), (20, 86400)], "shloka creation"))],
+)
 async def add_shloka(
     payload: Union[Shloka, AddShlokaRequest],
     auth_data = Depends(clerk_auth)
@@ -121,7 +124,11 @@ async def list_shlokas(skip : int = 0, limit : int = 20, search : str = None):
 
 # endpoint to search shlokas in the DB based on the search query given in the parameters
 
-@router.get("/search", response_model=List[dict])
+@router.get(
+    "/search",
+    response_model=List[dict],
+    dependencies=[Depends(rate_limit_route([(20, 60), (200, 86400)], "shloka search"))],
+)
 async def search_shlokas(query : str = None, skip: int = 0, limit: int = 20):
     if not query:
         return []
@@ -207,7 +214,10 @@ async def delete_the_shloka(
 
     return {"message": "Shloka deleted successfully"}
 
-@router.post("/{shloka_id}/enrich")
+@router.post(
+    "/{shloka_id}/enrich",
+    dependencies=[Depends(rate_limit_route([(5, 60), (20, 86400)], "shloka enrichment"))],
+)
 async def enrich_shloka_data(
     shloka_id: str,
     auth_data = Depends(clerk_auth),
@@ -225,13 +235,6 @@ async def enrich_shloka_data(
     needs_embedding = not shloka.get("embedding")
     if not needs_breakdown and not needs_embedding:
         return {"message": "Shloka already has breakdown and embedding", "updates": []}
-
-    rate_limit_key = (
-        auth_data.decoded.get("sub")
-        if auth_data and getattr(auth_data, "decoded", None)
-        else None
-    ) or requesting_user
-    await enrich_rate_limiter.check(rate_limit_key)
 
     update_data = {}
 

@@ -3,8 +3,12 @@ from fastapi import APIRouter, HTTPException, Depends
 from typing import List
 from pydantic import BaseModel, Field
 from app.database.crud.user_progress_crud import get_user_progress, update_progress, get_mastery_stats
-from app.api.middleware import clerk_auth
-router = APIRouter(prefix="/progress", tags=["User Progress"])
+from app.api.middleware import clerk_auth, require_authenticated_user
+router = APIRouter(
+    prefix="/progress",
+    tags=["User Progress"],
+    dependencies=[Depends(require_authenticated_user)],
+)
 logger = logging.getLogger(__name__)
 
 class UpdateProgressRequest(BaseModel):
