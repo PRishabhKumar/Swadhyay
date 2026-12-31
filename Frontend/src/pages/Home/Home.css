@@ -298,9 +298,10 @@
 
 .explore-library-module {
   align-items: flex-start;
+  justify-content: center;
   flex-direction: column;
   gap: 1rem;
-  padding: 1.5rem;
+  padding: 2rem 2.25rem;
 }
 
 .explore-library-module p {

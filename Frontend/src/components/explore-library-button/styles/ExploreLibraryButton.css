@@ -14,9 +14,9 @@
   justify-content: center;
   flex-shrink: 0;
   vertical-align: middle;
-  width: var(--explore-library-width, 302px);
+  width: var(--explore-library-width, 212px);
   max-width: 100%;
-  height: var(--explore-library-height, 68px);
+  height: var(--explore-library-height, 48px);
   padding: 0;
   margin: 0;
   overflow: visible;
@@ -25,11 +25,11 @@
   appearance: none;
   -webkit-appearance: none;
   border: 1px solid #402817;
-  border-radius: 15px;
+  border-radius: 12px;
   background: #1e1410;
   color: #fff;
-  box-shadow: 0 8px 22px rgba(10, 4, 2, 0.22);
-  font: 700 22px/1 Arial, Helvetica, sans-serif;
+  box-shadow: 0 6px 18px rgba(10, 4, 2, 0.22);
+  font: 600 16px/1 Arial, Helvetica, sans-serif;
   letter-spacing: 0;
   text-align: center;
   cursor: pointer;
@@ -111,12 +111,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  padding: 0 12px;
+  gap: 10px;
+  padding: 0 16px;
   white-space: nowrap;
-  font-size: 22px;
-  font-size: clamp(16px, 7.4cqi, 22px);
-  font-weight: 700;
+  font-size: 16px;
+  font-size: clamp(14px, 7.5cqi, 16px);
+  font-weight: 600;
   line-height: 1;
   opacity: var(--el-label-opacity);
   transform: translateY(var(--el-label-y));
@@ -126,9 +126,9 @@
 
 .explore-library-button__icon {
   display: block;
-  flex: 0 0 27px;
-  width: 27px;
-  height: 27px;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
   color: #fff;
 }
 
@@ -173,6 +173,7 @@
   place-items: center;
   width: 110px;
   height: 56px;
+  transform: scale(0.76);
 }
 
 .explore-library-button__book {
