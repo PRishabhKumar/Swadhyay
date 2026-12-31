@@ -201,40 +201,38 @@ async def get_shloka_breakdown(text: str) -> List[dict]:
 
     user_prompt = f"Analyze the following shloka and return the breakdown in JSON format:\n{cleaned_text}"
     
-    try:
-        # Use gemma-4-26b-a4b-it with Thinking capability
-        config = types.GenerateContentConfig(
-            system_instruction=system_instruction,
-            thinking_config=types.ThinkingConfig(thinking_level="HIGH"),
-            temperature=0.1
-        )
+    config = types.GenerateContentConfig(
+        system_instruction=system_instruction,
+        thinking_config=types.ThinkingConfig(thinking_level="HIGH"),
+        temperature=0.1,
+    )
 
-        # Generate response
-        response = await asyncio.to_thread(
-            client.models.generate_content,
-            model=model_name,
-            contents=user_prompt,
-            config=config
-        )
-        
-        raw_text = response.text
-        if not raw_text:
-            print("DEBUG: Empty response text from model.")
-            return []
-            
-        # Extract JSON from potential thinking/markdown noise
-        json_str = extract_json_from_text(raw_text)
-        
+    max_attempts = 3
+    for attempt in range(1, max_attempts + 1):
         try:
-            return json.loads(json_str)
-        except json.JSONDecodeError as je:
-            print(f"DEBUG: Failed to parse JSON. Raw output might be: {raw_text[:500]}...")
-            print(f"JSON Error: {je}")
-            return []
-            
-    except Exception as e:
-        print(f'Error fetching breakdown from GenAI API: {str(e)}')
-        return []
+            response = await asyncio.to_thread(
+                client.models.generate_content,
+                model=model_name,
+                contents=user_prompt,
+                config=config,
+            )
+            raw_text = response.text or ""
+            if not raw_text.strip():
+                raise ValueError("Model returned an empty response")
+
+            parsed = json.loads(extract_json_from_text(raw_text))
+            if not isinstance(parsed, list) or not parsed:
+                raise ValueError("Model response was not a non-empty JSON list")
+            return parsed
+        except Exception as exc:
+            print(f"Breakdown attempt {attempt}/{max_attempts} failed: {exc}")
+            if attempt < max_attempts:
+                delay = 5 * (2 ** (attempt - 1))
+                print(f"Retrying breakdown in {delay} seconds...")
+                await asyncio.sleep(delay)
+
+    print("Breakdown generation failed after all retry attempts.")
+    return []
 
 async def generate_overall_meaning(sanskrit: str, english_translation: str) -> Optional[str]:
     """

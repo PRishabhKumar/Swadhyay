@@ -1,10 +1,8 @@
 """
 Unified Shloka Processing Pipeline
-This script reads JSON files from data/processed/, processes each shloka through:
-1. Breakdown generation (word-wise analysis)
-2. Embedding generation (semantic vectors)
-3. Overall meaning generation (via LLM)
-4. Storage in MongoDB
+This script reads a JSON file from data/processed/, generates word-wise
+breakdowns for its shlokas, and stores them in MongoDB. Overall meanings are
+handled in a later pass.
 
 Usage:
     python scripts/full_shloka_processing_pipeline.py [--input-dir data/processed/] [--force]
@@ -22,13 +20,12 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.database.mongodb.connection import connect_to_db, close_connection
 from app.database.crud.shloka_crud import create_shloka
-from app.services.llm_service import get_shloka_breakdown, generate_overall_meaning
-from app.services.vector_service import generate_embedding
+from app.services.llm_service import get_shloka_breakdown
 
 # Configuration
 # NOTE: This path is relative to the Backend directory (where the script runs from)
 FILE_PATH = r"data/processed/Shri Suktam.json"  # Path of the folder to be processed
-DELAY_BETWEEN_SHLOKAS = 12  # keeps two model calls per shloka below Groq's 10 RPM limit
+DELAY_BETWEEN_SHLOKAS = 3  # seconds between shlokas
 
 
 def load_json_file(filepath: str) -> list:
@@ -55,19 +52,13 @@ async def process_shloka(shloka: dict, index: int, total: int) -> dict:
     """
     Process a single shloka through the full pipeline.
     
-    Steps:
-    1. Extract Sanskrit text
-    2. Generate word-wise breakdown
-    3. Generate semantic embedding
-    4. Generate overall meaning
-    5. Return enriched shloka
+    Generate the word-wise breakdown and leave other enrichment for later.
     """
     try:
         source = shloka.get("source", "Unknown")
         chapter = shloka.get("chapter", 1)
         verse = shloka.get("verse", 1)
         sanskrit_text = shloka.get("text", {}).get("sanskrit", "")
-        english_text = shloka.get("text", {}).get("english", "")
         
         print(f"\n[{index}/{total}] Processing: {source} Ch{chapter} v{verse}")
         
@@ -84,33 +75,6 @@ async def process_shloka(shloka: dict, index: int, total: int) -> dict:
         else:
             print(f"  ⚠ Breakdown failed, continuing...")
             shloka["breakdown"] = []
-        
-        # Wait to respect rate limits
-        await asyncio.sleep(1)
-        
-        # Step 2: Generate overall meaning
-        print(f"  → Generating overall meaning...")
-        meaning = await generate_overall_meaning(sanskrit_text, english_text)
-        if meaning:
-            shloka["overall_meaning"] = meaning
-            print(f"  ✓ Meaning: {meaning[:60]}...")
-        else:
-            print(f"  ⚠ Meaning generation failed, using empty string...")
-            shloka["overall_meaning"] = ""
-        
-        # Wait to respect rate limits
-        await asyncio.sleep(1)
-        
-        # Step 3: Generate embedding
-        print(f"  → Generating semantic embedding...")
-        combined_text = f"{sanskrit_text} {english_text} {shloka.get('overall_meaning', '')}"
-        embedding = await generate_embedding(combined_text)
-        if embedding:
-            shloka["embedding"] = embedding
-            print(f"  ✓ Embedding complete (3072 dimensions)")
-        else:
-            print(f"  ⚠ Embedding failed, continuing without it...")
-            shloka["embedding"] = None
         
         return shloka
         
@@ -163,7 +127,7 @@ async def run_pipeline(filepath: str = FILE_PATH, skip_existing: bool = True):
     
     for index, shloka in enumerate(all_shlokas, 1):
         try:
-            # Process the shloka (breakdown, meaning, embedding)
+            # Process the shloka breakdown only
             processed_shloka = await process_shloka(shloka, index, len(all_shlokas))
             
             if processed_shloka:
