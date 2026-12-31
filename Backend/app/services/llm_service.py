@@ -29,18 +29,17 @@ else:
 
 sarvam_model_name = "sarvam-105b-conversations"
 
-model_name = "gemma-4-31b-it"
-model_name_31b = "gemma-4-31b-it"
-model_name_26b = "gemma-4-26b-a4b-it"
+model_name = "gemma-4-26b-a4b-it"
+model_name_26b = model_name
 
 
 async def generate_text_with_fallback(contents, config, purpose: str):
-    """Call Gemma 4 31B first and use 26B A4B only when it fails."""
+    """Call Gemma 4 26B A4B only."""
     if not client:
         raise RuntimeError("GEMINI_API is not configured")
 
     errors = []
-    for current_model in (model_name_31b, model_name_26b):
+    for current_model in (model_name_26b):
         try:
             response = await asyncio.to_thread(
                 client.models.generate_content,
@@ -203,7 +202,7 @@ async def get_shloka_breakdown(text: str) -> List[dict]:
     user_prompt = f"Analyze the following shloka and return the breakdown in JSON format:\n{cleaned_text}"
     
     try:
-        # Use gemma-4-31b-it with Thinking capability
+        # Use gemma-4-26b-a4b-it with Thinking capability
         config = types.GenerateContentConfig(
             system_instruction=system_instruction,
             thinking_config=types.ThinkingConfig(thinking_level="HIGH"),
@@ -265,7 +264,7 @@ async def generate_overall_meaning(sanskrit: str, english_translation: str) -> O
     
     for attempt in range(1, max_retries + 1):
         # Alternate between the 31B and 26B models to double request allowances
-        current_model = model_name_31b if attempt % 2 == 1 else model_name_26b
+        current_model = model_name_26b
         
         try:
             config = types.GenerateContentConfig(
@@ -355,7 +354,7 @@ async def generate_full_shloka_data(sanskrit_text: str) -> Optional[dict]:
     
     for attempt in range(1, max_retries + 1):
         # Alternate between the 31B and 26B models to double request allowances
-        current_model = model_name_31b if attempt % 2 == 1 else model_name_26b
+        current_model = model_name_26b
         
         try:
             config = types.GenerateContentConfig(

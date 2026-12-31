@@ -27,8 +27,8 @@ from app.services.vector_service import generate_embedding
 
 # Configuration
 # NOTE: This path is relative to the Backend directory (where the script runs from)
-FILE_PATH = r"data/processed/Suryashtakam.json"  # Path of the folder to be processed
-DELAY_BETWEEN_SHLOKAS = 3  # seconds to respect API rate limits
+FILE_PATH = r"data/processed/Shri Suktam.json"  # Path of the folder to be processed
+DELAY_BETWEEN_SHLOKAS = 12  # keeps two model calls per shloka below Groq's 10 RPM limit
 
 
 def load_json_file(filepath: str) -> list:
@@ -195,14 +195,15 @@ async def run_pipeline(filepath: str = FILE_PATH, skip_existing: bool = True):
     print("=" * 70)
     print(f"Total shlokas processed: {len(all_shlokas)}")
     print(f"✓ Successfully stored: {success_count}")
+
     print(f"✗ Failed: {failure_count}")
     print("=" * 70)
 
 
 def main():
     """Entry point for the script."""
-    # Use the FILE_PATH variable defined at the top
     filepath = FILE_PATH
+    # Use the FILE_PATH variable defined at the top
     
     print(f"Processing file: {filepath}\n")
     
