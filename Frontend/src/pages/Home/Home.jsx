@@ -56,9 +56,13 @@ function Home() {
 
     // function to fetch a random shloka as the shloka of the day
     const getShlokaOfTheDay = async () => {
+      if (!isLoaded || !isSignedIn) return;
       try {
         console.log("Fetching shloka of the day from:", `${baseUrl}/shloka/random`);
-        const response = await fetch(`${baseUrl}/shloka/random`);
+        const token = await getToken();
+        const response = await fetch(`${baseUrl}/shloka/random`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
         console.log("Response status:", response.status);
         if (response.ok) {
           const data = await response.json();
@@ -79,7 +83,7 @@ function Home() {
     };
 
     getShlokaOfTheDay();
-  }, []);
+  }, [isLoaded, isSignedIn, getToken]);
 
   // Fetch real user progress and mastery stats
   useEffect(() => {

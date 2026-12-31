@@ -151,7 +151,10 @@ function Learn() {
     setIsAudioLoading(true);
 
     try {
-      const response = await fetch(`${baseUrl}/voice/listen/${id}`);
+      const token = await getToken();
+      const response = await fetch(`${baseUrl}/voice/listen/${id}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       if (!response.ok) throw new Error("Failed to fetch audio url");
       const data = await response.json();
       if (audioRef.current) {
@@ -421,7 +424,10 @@ function Learn() {
     const fetchShloka = async () => {
       try {
         setLoading(true);
-        const response = await fetch(`${baseUrl}/shloka/${id}`);
+        const token = await getToken();
+        const response = await fetch(`${baseUrl}/shloka/${id}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
         if (!response.ok) throw new Error("Failed to fetch shloka data");
         const data = await response.json();
         setShloka(data);
@@ -432,7 +438,7 @@ function Learn() {
       }
     };
     fetchShloka();
-  }, [id]);
+  }, [id, getToken]);
 
   if (loading) {
     return (

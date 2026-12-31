@@ -58,7 +58,10 @@ function BrowseShlokas() {
       console.log("Fetching library hierarchy from:", `${baseUrl}/shloka/hierarchy`);
       setLoading(true);
       try {
-        const response = await fetch(`${baseUrl}/shloka/hierarchy`);
+        const token = await getToken();
+        const response = await fetch(`${baseUrl}/shloka/hierarchy`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
         console.log("Hierarchy response status:", response.status);
         if (response.ok) {
           const data = await response.json();
@@ -75,7 +78,7 @@ function BrowseShlokas() {
       }
     };
     fetchHierarchy();
-  }, []);
+  }, [getToken]);
 
   // Fetch shlokas with pagination (Dedicated Browsing)
   const fetchVerses = useCallback(async (initial = false) => {
@@ -93,8 +96,11 @@ function BrowseShlokas() {
     
     try {
       // Use the new dedicated browse endpoint
+      const token = await getToken();
       const url = `${baseUrl}/shloka/browse?source=${encodeURIComponent(selectedSource)}&chapter=${selectedChapter}&skip=${currentOffset}&limit=${LIMIT}`;
-      const response = await fetch(url);
+      const response = await fetch(url, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       if (response.ok) {
         const data = await response.json();
         
@@ -113,7 +119,7 @@ function BrowseShlokas() {
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [selectedSource, selectedChapter]);
+  }, [selectedSource, selectedChapter, getToken]);
 
   // Global Search Handler
   const handleGlobalSearch = useCallback(async (initial = false) => {
@@ -135,8 +141,11 @@ function BrowseShlokas() {
     const currentOffset = initial ? 0 : offsetRef.current + LIMIT;
 
     try {
+      const token = await getToken();
       const url = `${baseUrl}/shloka/search?query=${encodeURIComponent(searchQuery)}&skip=${currentOffset}&limit=${LIMIT}`;
-      const response = await fetch(url);
+      const response = await fetch(url, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       if (response.ok) {
         const data = await response.json();
         if (initial) {
@@ -153,7 +162,7 @@ function BrowseShlokas() {
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [searchQuery]);
+  }, [searchQuery, getToken]);
 
   // Debounced search trigger
   useEffect(() => {
