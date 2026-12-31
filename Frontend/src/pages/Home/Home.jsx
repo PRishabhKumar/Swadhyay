@@ -290,11 +290,6 @@ function Home() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
         >
-            <div className="module-card glass-panel explore-library-module">
-               <ExploreLibraryButton to="/library" />
-               <p>Browse through ancient scriptures and mantras.</p>
-            </div>
-
             <Link to={recentShlokaId ? `/learn/${recentShlokaId}` : (shlokaOftheDay.id !== "default" ? `/learn/${shlokaOftheDay.id}` : "/library")} className="module-card glass-panel">
                <div className="module-content">
                  <div className="module-icon-wrapper">
