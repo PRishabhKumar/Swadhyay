@@ -39,7 +39,7 @@ async def generate_text_with_fallback(contents, config, purpose: str):
         raise RuntimeError("GEMINI_API is not configured")
 
     errors = []
-    for current_model in (model_name_26b):
+    for current_model in (model_name_26b,):
         try:
             response = await asyncio.to_thread(
                 client.models.generate_content,
