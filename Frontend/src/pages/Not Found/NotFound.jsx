@@ -26,12 +26,12 @@ import "./styles/NotFoundStyles.css";
 /*  COPY                                                               */
 /* ------------------------------------------------------------------ */
 const MESSAGES = [
-  { code: "en", label: "English",  text: "This page could not be found", typeMs: 58, deleteMs: 26 },
-  { code: "hi", label: "हिन्दी",    text: "यह पृष्ठ नहीं मिला",             typeMs: 78, deleteMs: 34 },
-  { code: "sa", label: "संस्कृतम्", text: "एषः पृष्ठः न लब्धः",             typeMs: 82, deleteMs: 36 },
-  { code: "te", label: "తెలుగు",    text: "ఈ పేజీ కనుగొనబడలేదు",            typeMs: 82, deleteMs: 36 },
-  { code: "mr", label: "मराठी",    text: "हे पृष्ठ सापडले नाही",            typeMs: 78, deleteMs: 34 },
-  { code: "ta", label: "தமிழ்",    text: "இந்தப் பக்கம் கிடைக்கவில்லை",    typeMs: 82, deleteMs: 36 },
+  { code: "en", label: "English",   numeral: "404", text: "This page could not be found", typeMs: 58, deleteMs: 26 },
+  { code: "hi", label: "हिन्दी",     numeral: "४०४", text: "यह पृष्ठ नहीं मिला",             typeMs: 78, deleteMs: 34 },
+  { code: "sa", label: "संस्कृतम्",  numeral: "४०४", text: "एषः पृष्ठः न लब्धः",             typeMs: 82, deleteMs: 36 },
+  { code: "te", label: "తెలుగు",     numeral: "౪౦౪", text: "ఈ పేజీ కనుగొనబడలేదు",            typeMs: 82, deleteMs: 36 },
+  { code: "mr", label: "मराठी",     numeral: "४०४", text: "हे पृष्ठ सापडले नाही",            typeMs: 78, deleteMs: 34 },
+  { code: "ta", label: "தமிழ்",     numeral: "௪௦௪", text: "இந்தப் பக்கம் கிடைக்கவில்லை",    typeMs: 82, deleteMs: 36 },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -514,18 +514,6 @@ function nicheCanvas() {
   g.addColorStop(1, "rgba(4,3,10,0.35)");
   ctx.fillStyle = g;
   ctx.fill();
-  ctx.strokeStyle = "rgba(245,199,107,0.4)";
-  ctx.lineWidth = 6;
-  ctx.stroke();
-  ctx.translate(0, 0);
-  ctx.save();
-  ctx.scale(0.92, 0.95);
-  ctx.translate(20, 22);
-  path();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = "rgba(245,199,107,0.25)";
-  ctx.stroke();
-  ctx.restore();
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.font = `600 90px ${DEV}`;
@@ -1242,9 +1230,9 @@ export default function SwadhyayNotFound() {
       {/* ---------------- the message, standing in the beam ---------- */}
       <div className={`veda404__copy ${started ? "is-visible" : ""}`}>
         <div className="veda404__eyebrow" aria-hidden="true">
-          <span className="veda404__eyebrowRule" />
-          <span className="veda404__eyebrowText">४०४ · NOT FOUND</span>
-          <span className="veda404__eyebrowRule" />
+          <span className="veda404__eyebrowText" lang={MESSAGES[active].code}>
+            <h1>{MESSAGES[active].numeral}</h1>
+          </span>
         </div>
 
         <p className="veda404__message" lang={MESSAGES[active].code} aria-hidden="true">
