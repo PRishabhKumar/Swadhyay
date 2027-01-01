@@ -277,11 +277,12 @@
 /* Inner Content Area */
 .parchment-inner {
   width: 100%;
-  min-width: min(720px, 85vw);
-  flex-shrink: 0;
+  max-width: 100%;
+  min-width: 0;
   padding: 10px 32px 18px;
   color: #241206;
   font-family: var(--font-primary, "Inter", sans-serif);
+  overflow-wrap: break-word;
 }
 
 /* Header */
@@ -289,7 +290,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 12px 16px;
   padding-bottom: 12px;
 }
 
@@ -297,11 +299,14 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .sacred-seal-symbol {
   width: 38px;
   height: 38px;
+  flex-shrink: 0;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -316,6 +321,7 @@
 .sacred-seal-text {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .sacred-seal-title {
@@ -338,6 +344,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: 6px 14px;
   border-radius: 20px;
   background: rgba(100, 45, 15, 0.1);
@@ -385,6 +393,8 @@
   line-height: 1.78;
   color: #1f0f04;
   margin-bottom: 22px;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .parchment-body-text p {
@@ -548,6 +558,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
+  min-width: 0;
   padding: 7px 13px;
   background: rgba(255, 250, 238, 0.85);
   border: 1px solid rgba(139, 69, 19, 0.35);
@@ -576,6 +588,8 @@
 .source-card-details {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .source-card-name {
@@ -750,15 +764,19 @@
 /* Responsive adjustments */
 @media (max-width: 768px) {
   .parchment-inner {
+    min-width: 0;
     padding: 8px 18px 14px;
   }
   .scroll-wooden-spindle {
-    flex-basis: 24px;
-    width: 24px;
+    flex-basis: 20px;
+    width: 20px;
+  }
+  .spindle-roller-core {
+    width: 15px;
   }
   .spindle-finial {
-    width: 22px;
-    height: 44px;
+    width: 20px;
+    height: 40px;
   }
   .parchment-body-text {
     font-size: 0.95rem;
@@ -771,19 +789,46 @@
   .sacred-seal-title {
     font-size: 0.82rem;
   }
+  .scroll-close-button {
+    padding: 5px 11px;
+    font-size: 0.72rem;
+  }
 }
 
 @media (max-width: 480px) {
   .parchment-inner {
+    min-width: 0;
     padding: 6px 12px 12px;
+  }
+  .parchment-header {
+    gap: 8px;
+  }
+  .parchment-sacred-seal {
+    gap: 8px;
   }
   .scroll-wooden-spindle {
     flex-basis: 14px;
     width: 14px;
   }
+  .spindle-roller-core {
+    width: 10px;
+  }
   .spindle-finial {
     width: 14px;
-    height: 32px;
+    height: 30px;
+  }
+  .scroll-close-button {
+    padding: 4px 10px;
+    font-size: 0.68rem;
+  }
+  .parchment-done-button {
+    max-width: 100%;
+    padding: 8px 14px;
+    font-size: 0.74rem;
+    text-align: center;
+  }
+  .parchment-sources-section {
+    padding: 12px;
   }
   .collapsed-scroll-wrapper {
     width: 100%;

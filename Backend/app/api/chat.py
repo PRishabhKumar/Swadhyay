@@ -12,7 +12,11 @@ from app.database.crud.chat_crud import (
     save_chat,
     save_retrieved_documents,
 )
-from app.services.llm_service import get_chat_response, should_retrieve_more_context
+from app.services.llm_service import (
+    ModelOverloadedError,
+    decide_retrieval_action,
+    get_chat_response,
+)
 from app.services.vector_service import (
     format_context_documents,
     merge_context_documents,
@@ -72,16 +76,25 @@ async def process_query(req: ChatQueryReq, auth_data=Depends(clerk_auth)):
         history = session.get("messages", [])
         cached_documents = session.get("retrieved_documents", [])
 
-        retrieval_performed = await should_retrieve_more_context(
+        route = await decide_retrieval_action(
             req.query,
             cached_documents,
             history,
         )
+        retrieval_performed = route == "RETRIEVE"
         new_documents = []
-        active_documents = cached_documents
-        if retrieval_performed:
+        if route == "DIRECT":
+            active_documents = []
+        elif retrieval_performed:
             new_documents = await retrieve_context_documents(req.query)
             active_documents = merge_context_documents(cached_documents, new_documents)
+        else:
+            active_documents = cached_documents
+
+        print(
+            f"[Chat Route] route={route} retrieval_performed={retrieval_performed} "
+            f"sources={len(active_documents)}"
+        )
 
         await save_chat(
             req.user_id,
@@ -106,6 +119,7 @@ async def process_query(req: ChatQueryReq, auth_data=Depends(clerk_auth)):
 
         return {
             "response": bot_response,
+            "route": route,
             "context_used": bool(active_documents),
             "retrieval_performed": retrieval_performed,
             "retrieved_count": len(new_documents),
@@ -114,6 +128,12 @@ async def process_query(req: ChatQueryReq, auth_data=Depends(clerk_auth)):
         }
     except HTTPException:
         raise
+    except ModelOverloadedError as exc:
+        print(f"RAG model overloaded: {exc}")
+        raise HTTPException(
+            status_code=503,
+            detail=str(exc),
+        ) from exc
     except Exception as exc:
         print(f"RAG query failed: {exc}")
         raise HTTPException(

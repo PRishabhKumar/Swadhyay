@@ -6,6 +6,7 @@ import json
 import os
 import asyncio
 import re
+import httpx
 from dotenv import load_dotenv
 
 # Load environment variables
@@ -29,8 +30,31 @@ else:
 
 sarvam_model_name = "sarvam-105b-conversations"
 
+# Configure Cloudflare Workers AI (Decisions API)
+cloudflare_account_id = os.getenv("CLOUDFLARE_ACCOUNT_ID")
+cloudflare_api_token = os.getenv("CLOUDFLARE_API_TOKEN")
+cloudflare_decision_model = os.getenv(
+    "CLOUDFLARE_DECISION_MODEL", "@cf/meta/llama-3.2-3b-instruct"
+)
+if not cloudflare_account_id or not cloudflare_api_token:
+    print("Warning: CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN not found in .env file")
+
 model_name = "gemma-4-26b-a4b-it"
 model_name_26b = model_name
+
+
+class ModelOverloadedError(RuntimeError):
+    """Raised when the upstream LLM provider is temporarily overloaded (503/high demand)."""
+
+
+def is_high_demand_error(exc: Exception) -> bool:
+    message = str(exc).lower()
+    return (
+        "503" in message
+        or "unavailable" in message
+        or "high demand" in message
+        or "overloaded" in message
+    )
 
 
 async def generate_text_with_fallback(contents, config, purpose: str):
@@ -39,6 +63,7 @@ async def generate_text_with_fallback(contents, config, purpose: str):
         raise RuntimeError("GEMINI_API is not configured")
 
     errors = []
+    saw_high_demand = False
     for current_model in (model_name_26b,):
         try:
             response = await asyncio.to_thread(
@@ -51,10 +76,17 @@ async def generate_text_with_fallback(contents, config, purpose: str):
                 return response.text.strip(), current_model
             errors.append(f"{current_model}: empty response")
         except Exception as exc:
+            if is_high_demand_error(exc):
+                saw_high_demand = True
             errors.append(f"{current_model}: {exc}")
             print(f"Gemma call failed for {purpose} via {current_model}: {exc}")
 
-    raise RuntimeError(f"Both Gemma models failed during {purpose}: {'; '.join(errors)}")
+    if saw_high_demand:
+        raise ModelOverloadedError(
+            "The AI model is currently busy due to high demand. "
+            "This is temporary and not an issue with Swadhyay — please try again in a few moments."
+        )
+    raise RuntimeError(f"Gemma model failed during {purpose}: {'; '.join(errors)}")
 
 
 def format_chat_history(history: List[dict], limit: int = 12) -> str:
@@ -65,6 +97,184 @@ def format_chat_history(history: List[dict], limit: int = 12) -> str:
         f"{message.get('role', 'User')}: {message.get('content', '')}"
         for message in recent_messages
     )
+
+
+_SCRIPTURE_GUARDRAIL_RE = re.compile(
+    r"\b("
+    r"gita|geeta|bhagavad|bhagavat|shloka|sloka|shlokas|slokas|"
+    r"verse|verses|chapter|chapters|adhyaya|upanishad|upanishads|"
+    r"veda|vedas|vedic|purana|puranas|mahabharata|ramayana|"
+    r"stotra|stotram|mantra|mantras|chalisa|ashtakam|sahasranama|"
+    r"sanskrit|dharma|karma|moksha|atma|atman|brahman|yoga|bhakti|jnana|"
+    r"krishna|arjuna|shiva|vishnu|devi|rama|hanuman|durga|ganesha|"
+    r"scripture|scriptures|meaning of|explain|translate|translation|quote|cite|citation"
+    r")\b",
+    re.IGNORECASE,
+)
+
+_DIRECT_FULL_MATCH_RE = re.compile(
+    r"^(?:"
+    r"hi+|hello+|hey+|hlo+|yo|greetings|"
+    r"namaste|namaskar|namaskaram|pranam|pranaam|"
+    r"good\s+(?:morning|afternoon|evening|night)|"
+    r"how\s+(?:are|r)\s+(?:you|u)(?:\s+(?:doing|today))?|"
+    r"how'?s\s+it\s+going|how\s+are\s+things|"
+    r"what'?s\s+up|whats\s+up|sup|"
+    r"(?:thanks|thank\s+(?:you|u))(?:\s+(?:so\s+much|very\s+much|a\s+lot))?|thx|ty|"
+    r"dhanyavad|dhanyawad|shukriya|"
+    r"(?:ok(?:ay)?\s+)?(?:got\s+it|understood|makes\s+sense)|ok(?:ay)?|k|great|awesome|nice|cool|perfect|wonderful|"
+    r"bye|goodbye|see\s+(?:you|ya)(?:\s+soon|\s+later)?|take\s+care|"
+    r"help(?:\s+me)?"
+    r")$",
+    re.IGNORECASE,
+)
+
+_DIRECT_META_RE = re.compile(
+    r"\b("
+    r"who\s+are\s+you|"
+    r"what\s+are\s+you|"
+    r"introduce\s+yourself|"
+    r"tell\s+me\s+about\s+yourself|"
+    r"what\s+can\s+you\s+do|"
+    r"how\s+can\s+you\s+help|"
+    r"what\s+do\s+you\s+do|"
+    r"what\s+are\s+your\s+(?:capabilities|features)|"
+    r"how\s+do\s+you\s+work|"
+    r"what\s+is\s+swadhyay|"
+    r"about\s+swadhyay|"
+    r"who\s+(?:made|created|built)\s+you"
+    r")\b",
+    re.IGNORECASE,
+)
+
+
+def local_route_precheck(query: str) -> Optional[str]:
+    """Fast, zero-API pre-check for obvious general-chat messages.
+
+    Returns "DIRECT" when retrieval is clearly unnecessary, or None when the
+    query should proceed to the Decision API (Cloudflare Workers AI).
+    """
+    normalized = re.sub(r"[^\w\s']+", " ", (query or "").lower())
+    normalized = re.sub(r"\s+", " ", normalized).strip()
+    if not normalized:
+        return "DIRECT"
+
+    # Never bypass RAG if the query contains scripture/domain cues.
+    if _SCRIPTURE_GUARDRAIL_RE.search(normalized):
+        return None
+
+    if _DIRECT_FULL_MATCH_RE.match(normalized):
+        return "DIRECT"
+
+    if _DIRECT_META_RE.search(normalized):
+        return "DIRECT"
+
+    return None
+
+
+async def classify_route_with_cloudflare(
+    query: str,
+    context_documents: List[dict],
+    history: List[dict],
+) -> Optional[str]:
+    """Classify a chat query as DIRECT, REUSE, or RETRIEVE via Cloudflare Workers AI."""
+    account_id = os.getenv("CLOUDFLARE_ACCOUNT_ID")
+    api_token = os.getenv("CLOUDFLARE_API_TOKEN")
+    model = os.getenv("CLOUDFLARE_DECISION_MODEL", cloudflare_decision_model)
+    if not account_id or not api_token:
+        return None
+
+    has_cached = bool(context_documents)
+    context_summary = (
+        "\n".join(
+            (
+                f"[S{index}] {document.get('source')} "
+                f"{document.get('chapter')}.{document.get('verse')}: "
+                f"{' '.join(document.get('chunks') or [])[:400]}"
+            )
+            for index, document in enumerate(context_documents, start=1)
+        )
+        if has_cached
+        else "None"
+    )
+
+    decision_instruction = (
+        "You are a fast routing classifier for Swadhyay, a Sanskrit scripture and "
+        "Indian philosophy assistant. Reply with EXACTLY ONE word: DIRECT, REUSE, or RETRIEVE.\n"
+        "- DIRECT: general chat, greetings, small talk, assistant identity/capabilities, "
+        "emotional check-ins, math, or off-topic questions that do NOT need scripture lookup.\n"
+        "- REUSE: follow-up, clarification, simplification, or example based on "
+        "<cached_passages>. Choose REUSE ONLY if <cached_passages> is not None.\n"
+        "- RETRIEVE: questions about scriptures, shlokas, verses, Sanskrit, spiritual "
+        "teachings, philosophy, duty/life guidance rooted in scripture, or topics not "
+        "covered by <cached_passages>."
+    )
+    decision_prompt = (
+        f"<conversation>\n{format_chat_history(history, limit=6)}\n</conversation>\n\n"
+        f"<cached_passages>\n{context_summary}\n</cached_passages>\n\n"
+        f"<new_message>\n{query}\n</new_message>\n\n"
+        "Route:"
+    )
+
+    url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{model}"
+    headers = {
+        "Authorization": f"Bearer {api_token}",
+        "Content-Type": "application/json",
+    }
+    payload = {
+        "messages": [
+            {"role": "system", "content": decision_instruction},
+            {"role": "user", "content": decision_prompt},
+        ],
+        "temperature": 0,
+        "max_tokens": 8,
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as http_client:
+            response = await http_client.post(url, headers=headers, json=payload)
+            response.raise_for_status()
+            data = response.json()
+
+        raw = str(data.get("result", {}).get("response", "")).strip().upper()
+        match = re.search(r"\b(DIRECT|REUSE|RETRIEVE)\b", raw)
+        if not match:
+            print(f"Cloudflare decision API returned unrecognized label: {raw!r}")
+            return None
+
+        decision = match.group(1)
+        if decision == "REUSE" and not has_cached:
+            return "RETRIEVE"
+        return decision
+    except Exception as exc:
+        print(f"Cloudflare decision API failed; falling back: {exc}")
+        return None
+
+
+async def decide_retrieval_action(
+    query: str,
+    context_documents: List[dict],
+    history: List[dict],
+) -> str:
+    """Decide whether a query needs DIRECT chat, cached REUSE, or fresh RETRIEVE."""
+    local_decision = local_route_precheck(query)
+    if local_decision is not None:
+        return local_decision
+
+    cf_decision = await classify_route_with_cloudflare(query, context_documents, history)
+    if cf_decision is not None:
+        return cf_decision
+
+    # Safe fallback if Cloudflare Workers AI is unavailable or unconfigured.
+    if not context_documents:
+        return "RETRIEVE"
+
+    should_retrieve = await should_retrieve_more_context(
+        query,
+        context_documents,
+        history,
+    )
+    return "RETRIEVE" if should_retrieve else "REUSE"
 
 
 async def should_retrieve_more_context(
@@ -520,7 +730,37 @@ async def get_chat_response(
     context: str,
     history: Optional[List[dict]] = None,
 ):
-    """Generate a grounded multi-turn answer and report which model answered."""
+    """Generate a multi-turn answer and report which model answered."""
+    if not (context or "").strip():
+        system_instruction = """
+You are Swadhyay, a warm, helpful guide to Sanskrit scripture and Indian philosophy.
+The user's current message did not require retrieving scripture passages.
+Respond naturally and helpfully as a general assistant. If asked who you are or
+what you can do, briefly explain that you can help explore Sanskrit scriptures,
+shlokas, meanings, word-by-word breakdowns, and philosophical questions.
+Do not invent or fabricate specific verse numbers, quotations, or Sanskrit citations.
+"""
+        prompt = f"""
+<conversation_history>
+{format_chat_history(history or [])}
+</conversation_history>
+
+<current_question>
+{query}
+</current_question>
+
+Answer the user's message directly and concisely.
+"""
+        return await generate_text_with_fallback(
+            prompt,
+            types.GenerateContentConfig(
+                system_instruction=system_instruction,
+                thinking_config=types.ThinkingConfig(thinking_level="minimal"),
+                temperature=0.5,
+            ),
+            purpose="Direct chat generation",
+        )
+
     system_instruction = f"""
 You are Swadhyay, a careful and compassionate guide to Sanskrit scripture and
 Indian philosophy. Answer the user's current question in clear, approachable

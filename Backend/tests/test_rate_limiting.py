@@ -226,7 +226,7 @@ async def test_costly_chat_query_limit_10_per_min(fake_redis):
 
     with (
         patch("app.api.chat.get_chat_session", new=AsyncMock(return_value={"messages": [], "retrieved_documents": []})),
-        patch("app.api.chat.should_retrieve_more_context", new=AsyncMock(return_value=False)),
+        patch("app.api.chat.decide_retrieval_action", new=AsyncMock(return_value="DIRECT")),
         patch("app.api.chat.save_chat", new=AsyncMock(return_value=None)),
         patch("app.api.chat.get_chat_response", new=AsyncMock(return_value=("Namaste", "gemini"))),
     ):
